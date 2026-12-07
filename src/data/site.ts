@@ -1,27 +1,28 @@
 // All of the site's content lives in this file.
-// Replace the placeholder text in [square brackets] with your own.
+// Edit it, commit and push, and Vercel redeploys the site.
 
 export const site = {
-  name: "[Your Name]",
-  tagline: "Engineering student at the University of Cambridge",
+  name: "Yiwen Daphne Shu",
+  tagline: "MEng Engineering student at the University of Cambridge",
   intro:
-    "[One or two sentences about what you build and what you're interested in, e.g. robotics, structures, energy systems, embedded software.]",
+    "I build robots, simulations and physical prototypes, from multi-robot fleets in NVIDIA Isaac Sim to acoustic resonators and Arduino gadgets.",
   location: "Cambridge, UK",
-  email: "you@example.com",
-  cvUrl: "/cv.pdf", // put your CV in public/cv.pdf
+  email: "ys732@cam.ac.uk",
+  cvUrl: "/cv.pdf",
   links: [
-    { label: "LinkedIn", url: "https://www.linkedin.com/in/your-profile" },
+    { label: "LinkedIn", url: "https://www.linkedin.com/in/daphne-yiwen-shu-aa613a247" },
     { label: "GitHub", url: "https://github.com/yds732" },
   ],
 };
 
 export const about = [
-  "[A short paragraph about you: your course and year, what drew you to engineering, and the kind of problems you like working on.]",
-  "[A second paragraph about what you're looking for next, e.g. summer internships in a particular field, research, or collaborations.]",
+  "I'm a second-year General Engineering student at Cambridge, where I won the Structural Design Coursework Prize in 2026. I like work that moves between the screen and the workshop: modelling something in CAD or simulation, then building it, testing it and iterating.",
+  "Lately that has meant robotics and AI. I lead a bio-inspired robotics project at Cambridge University Robotics, I'm building a leader–follower robotic arm, and I've competed in several hackathons, including a first place at EduX. Outside engineering I'm a technical director at the ADC Theatre and run communications for the Queens' Entrepreneurship Society.",
 ];
 
 export type Project = {
   title: string;
+  context: string;
   summary: string;
   tags: string[];
   year: string;
@@ -31,32 +32,60 @@ export type Project = {
 
 export const projects: Project[] = [
   {
-    title: "[Project one]",
+    title: "Offshore rig inspection & repair robot fleet",
+    context: "Agentverse 2026 Hackathon · Robotics track",
     summary:
-      "[Two or three sentences: the problem, what you designed or built, and the result. Numbers help, e.g. '30% lighter than the baseline'.]",
-    tags: ["CAD", "FEA", "Prototyping"],
+      "A photoreal offshore oil rig in NVIDIA Isaac Sim for a multi-robot inspection and repair fleet, built in a team of five. I worked on perception, inverse-kinematics arm control and force-limited contact, and designed Gemini safety tooling. RL control reached 93% success against Gemini's 37%, with decisions about 100,000× faster.",
+    tags: ["Isaac Sim", "Reinforcement learning", "Gemini", "IK"],
     year: "2026",
   },
   {
-    title: "[Project two]",
+    title: "ECHO",
+    context: "EduX Hackathon · 1st place overall and Track 4 winner",
     summary:
-      "[Two or three sentences: the problem, what you designed or built, and the result.]",
-    tags: ["Python", "Control", "Arduino"],
+      "A VR game that teaches AI ethics. I created the 3D assets in Manifest and prototyped the game with AI-assisted coding.",
+    tags: ["VR", "3D assets", "Game design"],
     year: "2026",
   },
   {
-    title: "[Project three]",
+    title: "Helmholtz resonators for noise control",
+    context: "Mechanical Engineering Intern · Innova Nanojet Tech.",
     summary:
-      "[Two or three sentences: the problem, what you designed or built, and the result.]",
-    tags: ["MATLAB", "Simulation"],
-    year: "2025",
+      "Investigated noise and vibration sources with ANSYS Harmonic Acoustics, then designed, optimised and validated Helmholtz resonators with porous absorption to maximise transmission loss.",
+    tags: ["ANSYS", "Acoustics", "Optimisation"],
+    year: "2026",
   },
   {
-    title: "[Project four]",
+    title: "The Cat Cycle",
+    context: "CUES × MechSoc Arduino Hackathon",
     summary:
-      "[Two or three sentences: the problem, what you designed or built, and the result.]",
-    tags: ["Team project", "Testing"],
-    year: "2025",
+      "An app that plots washing-machine vibrations from sensors and alerts users, linking MATLAB and Arduino. I also modelled and 3D-printed a modular, customisable casing in Fusion 360.",
+    tags: ["Arduino", "MATLAB", "Fusion 360", "3D printing"],
+    year: "2026",
+  },
+  {
+    title: "Leader–follower robotic arm (SO-101)",
+    context: "Personal project · in progress",
+    summary:
+      "Building an SO-101 leader–follower arm pair, where a hand-moved leader arm drives a follower arm in real time.",
+    tags: ["Robotics", "Teleoperation"],
+    year: "2026",
+  },
+  {
+    title: "Harmonograph",
+    context: "Personal project · Golden Spanner Award",
+    summary:
+      "A three-pendulum drawing machine that traces harmonic patterns. It won the Golden Spanner Award and I presented it at the Tonbridge Science Conference.",
+    tags: ["Mechanical design", "Woodwork"],
+    year: "2024",
+  },
+  {
+    title: "Houseplant self-irrigation system",
+    context: "EPQ artefact · A*",
+    summary:
+      "A Raspberry Pi irrigation system with Python feedback control, housed in a custom laser-cut enclosure.",
+    tags: ["Raspberry Pi", "Python", "Laser cutting"],
+    year: "2024",
   },
 ];
 
@@ -69,34 +98,85 @@ export type Entry = {
 
 export const experience: Entry[] = [
   {
-    role: "[Role, e.g. Engineering Intern]",
-    org: "[Company]",
-    dates: "[Summer 2026]",
-    detail: "[One line on what you worked on and the outcome.]",
+    role: "Team Lead, Bio-inspired Robotics",
+    org: "Cambridge University Robotics",
+    dates: "Nov 2026 – now",
+    detail: "Leading a student team on a bio-inspired robotics project.",
   },
   {
-    role: "[Role, e.g. Member, Formula Student team]",
-    org: "[Society or team]",
-    dates: "[2025 – present]",
-    detail: "[One line on your responsibilities.]",
+    role: "Mechanical Engineering Intern",
+    org: "Innova Nanojet Tech.",
+    dates: "Aug – Sep 2026",
+    detail: "Acoustic modelling and Helmholtz resonator design for passive noise attenuation.",
+  },
+  {
+    role: "Trading & Research Spring Week",
+    org: "Jane Street",
+    dates: "2026",
+    detail: "Spring week programme in trading and research.",
+  },
+  {
+    role: "Participant",
+    org: "Huawei AI Hackathon",
+    dates: "Oct 2026 – now",
+    detail: "Training and fine-tuning a DeepSeek agent's decision-making across a 48-month simulated job.",
+  },
+  {
+    role: "Mechanical Lead",
+    org: "FIRST Tech Challenge · National Finalist",
+    dates: "2023 – 2025",
+    detail: "Led mechanical design and iterative prototyping in Fusion 360, from planning to competition.",
+  },
+  {
+    role: "Design Intern",
+    org: "OrganLike",
+    dates: "2023 – 2024",
+    detail: "Designed packaging and modelled moulds for artificial arteries and organs in Blender and Fusion 360.",
+  },
+];
+
+export const leadership: Entry[] = [
+  {
+    role: "Technical Director",
+    org: "ADC Theatre",
+    dates: "2025 – now",
+    detail: "Technical director for three main shows; toured five venues in four countries with the European Theatre Group.",
+  },
+  {
+    role: "Communications & Marketing Head",
+    org: "Queens' Entrepreneurship Society",
+    dates: "2026 – now",
+    detail: "Led a full rebrand that tripled social media followers; run the weekly newsletter and events.",
   },
 ];
 
 export const education: Entry[] = [
   {
-    role: "MEng Engineering",
+    role: "MEng, General Engineering",
     org: "University of Cambridge",
-    dates: "[2024 – 2028]",
-    detail: "[Specialisation, notable modules or results.]",
+    dates: "2025 – 2029",
+    detail: "Second year. First-year result 2:1. Structural Design Coursework Prize (2026).",
+  },
+  {
+    role: "A-levels",
+    org: "Westminster School, London",
+    dates: "2023 – 2025",
+    detail: "Physics A*, Chemistry A*, Mathematics A*, Further Mathematics; EPQ A*. Computer Science Prize (2024, 2025).",
   },
 ];
 
-export const skills = [
-  "[SolidWorks]",
-  "[Python]",
-  "[MATLAB]",
-  "[C / C++]",
-  "[ANSYS]",
-  "[Machining]",
-  "[LaTeX]",
+export const skills: { group: string; items: string[] }[] = [
+  { group: "Robotics & AI", items: ["NVIDIA Isaac Sim", "State machines", "LLM APIs (Gemini)", "AI agents"] },
+  { group: "CAD & simulation", items: ["Fusion 360", "SOLIDWORKS", "Onshape", "ANSYS Harmonic Acoustics"] },
+  { group: "Code & hardware", items: ["Python", "MATLAB", "Arduino", "Raspberry Pi", "Sensors", "JavaScript"] },
+  { group: "Making", items: ["Iterative prototyping", "3D printing", "Laser cutting", "Carpentry"] },
+];
+
+export const awards = [
+  "1st Place, EduX Hackathon (2026)",
+  "Structural Design Coursework Prize, Cambridge (2026)",
+  "Senior Physics Challenge Gold (2025)",
+  "BMO1 Merit (2023, 2025)",
+  "Royal Society of Chemistry Olympiad Gold (2024)",
+  "Golden Spanner Award (2024)",
 ];

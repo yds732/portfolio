@@ -148,3 +148,15 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+.card .context { font-size: 14px; color: var(--accent); margin-top: -4px; }
+@media (min-width: 761px) {
+  .card.featured { grid-column: 1 / -1; flex-direction: row; }
+  .card.featured .media { flex: 0 0 52%; aspect-ratio: auto; min-height: 300px; }
+  .card.featured .body { padding: 32px; justify-content: center; }
+  .card.featured h3 { font-size: 24px; }
+}
+.skill-group { margin-bottom: 28px; }
+.skill-group .skills { margin-top: 10px; }
+.awards { list-style: none; margin: 0; padding: 0; }
+.awards li { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }

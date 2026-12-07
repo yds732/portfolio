@@ -1,6 +1,6 @@
 ---
 import "../styles/global.css";
-import { site, about, projects, experience, education, skills } from "../data/site";
+import { site, about, projects, experience, leadership, education, skills, awards } from "../data/site";
 
 const year = new Date().getFullYear();
 const title = `${site.name} · Engineering portfolio`;
@@ -64,15 +64,16 @@ const title = `${site.name} · Engineering portfolio`;
         <div class="wrap">
           <div class="section-head"><span class="num">02</span><h2>Selected projects</h2></div>
           <div class="projects">
-            {projects.map((p) => {
+            {projects.map((p, i) => {
               const Tag = p.link ? "a" : "article";
               return (
-                <Tag class="card" href={p.link} target={p.link ? "_blank" : undefined} rel={p.link ? "noopener" : undefined}>
+                <Tag class={i === 0 ? "card featured" : "card"} href={p.link} target={p.link ? "_blank" : undefined} rel={p.link ? "noopener" : undefined}>
                   <div class="media">
                     {p.image ? <img src={p.image} alt={p.title} loading="lazy" /> : <div class="ph">image coming soon</div>}
                   </div>
                   <div class="body">
                     <div class="top"><h3>{p.title}</h3><span class="year">{p.year}</span></div>
+                    <div class="context">{p.context}</div>
                     <p>{p.summary}</p>
                     <div class="tags">{p.tags.map((t) => <span class="tag">{t}</span>)}</div>
                   </div>
@@ -106,8 +107,34 @@ const title = `${site.name} · Engineering portfolio`;
                   <p>{e.detail}</p>
                 </div>
               ))}
-              <h3 style="margin-top: 36px">Skills</h3>
-              <div class="skills">{skills.map((s) => <span class="tag">{s}</span>)}</div>
+              <h3 style="margin-top: 36px">Leadership</h3>
+              {leadership.map((e) => (
+                <div class="entry">
+                  <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
+                  <div class="org">{e.org}</div>
+                  <p>{e.detail}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="skills">
+        <div class="wrap">
+          <div class="section-head"><span class="num">04</span><h2>Skills &amp; awards</h2></div>
+          <div class="cols">
+            <div class="skill-groups">
+              {skills.map((g) => (
+                <div class="skill-group">
+                  <h3>{g.group}</h3>
+                  <div class="skills">{g.items.map((s) => <span class="tag">{s}</span>)}</div>
+                </div>
+              ))}
+            </div>
+            <div>
+              <h3>Selected awards</h3>
+              <ul class="awards">{awards.map((a) => <li>{a}</li>)}</ul>
             </div>
           </div>
         </div>
@@ -115,8 +142,8 @@ const title = `${site.name} · Engineering portfolio`;
 
       <section id="contact" class="contact">
         <div class="wrap">
-          <div class="section-head"><span class="num">04</span><h2>Contact</h2></div>
-          <p class="big">Let's talk. <a href={`mailto:${site.email}`}>{site.email}</a></p>
+          <div class="section-head"><span class="num">05</span><h2>Contact</h2></div>
+          <p class="big">Get in touch. <a href={`mailto:${site.email}`}>{site.email}</a></p>
           <div class="actions">
             {site.links.map((l) => <a class="btn" href={l.url} target="_blank" rel="noopener">{l.label} ↗</a>)}
             <a class="btn" href={site.cvUrl} target="_blank" rel="noopener">CV (PDF)</a>
