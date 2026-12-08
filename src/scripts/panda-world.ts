@@ -481,8 +481,8 @@ function roundedPath<T extends Path>(path: T, loop: Pt[], r: number, sx: number)
 /* ---------------- Your name: flat lettering standing in the scene ---------------- */
 
 function buildName(dark: boolean) {
-  const cream = dark ? "#fff1dc" : "#fff6ea";
-  const deep = "#8a2318"; // same dark red as the section titles
+  const cream = dark ? "#f9edcf" : "#fffaf0";
+  const deep = "#f9b341"; // Yolk, same as the section titles
   // "daphne" on top, "shu" underneath, right edges lined up; a flat drop shadow gives it a sticker feel
   const text = textPlane(["daphne", "shu"], [{ fill: deep, dx: 0.035, dy: 0.035 }, { fill: cream }]);
   const g = new Group();
@@ -601,7 +601,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   const scene = new Scene();
   const camera = new PerspectiveCamera(30, 2, 0.1, 80);
 
-  const hemi = new HemisphereLight(0xfff6e6, 0x5d7a55, 1.7);
+  const hemi = new HemisphereLight(0xfff6e6, 0x5f8f99, 1.7);
   scene.add(hemi);
   const sun = new DirectionalLight(0xfff0d6, 2.4);
   sun.castShadow = true;
@@ -613,7 +613,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   // Soft sage backdrop, like a diorama photographed on a coloured card
   function applyTheme() {
     const dark = darkQuery.matches;
-    const bg = new Color(dark ? 0x1d2a20 : 0xa8cba0);
+    const bg = new Color(dark ? 0x1a2a31 : 0x8acbd6); // Blue Bird
     scene.background = bg;
     scene.fog = new Fog(bg, 24, 85);
     hemi.intensity = dark ? 1.0 : 1.7;
@@ -662,8 +662,8 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   // Far backdrop
   const far = new Group();
   // Layered flat ranges, fading toward the sky colour the further back they are
-  const sky = new Color(darkQuery.matches ? 0x1d2a20 : 0xa8cba0);
-  const nearCol = new Color(darkQuery.matches ? 0x2c4a36 : 0x5f8f63);
+  const sky = new Color(darkQuery.matches ? 0x1a2a31 : 0x8acbd6);
+  const nearCol = new Color(darkQuery.matches ? 0x2a4653 : 0x4f97a6);
   const LAYERS = 4;
   for (let L = 0; L < LAYERS; L++) {
     const t = L / (LAYERS - 1);
