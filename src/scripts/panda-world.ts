@@ -22,6 +22,7 @@ import {
   PlaneGeometry,
   Scene,
   SRGBColorSpace,
+  ShapeGeometry,
   Shape,
   Path,
   Vector2,
@@ -338,24 +339,29 @@ function buildArrow(front: MeshLambertMaterial, side: MeshLambertMaterial) {
 }
 
 /* ---------------- Your name, as extruded rounded-pixel letters ---------------- */
-// Hand-drawn 9-row pixel letters (stems two pixels wide). Each letter's pixels
+// Hand-drawn lowercase pixel letters in a rounded-pixel style (stems two pixels wide). Each letter's pixels
 // are traced into an outline, every corner is rounded, and the outline is
 // extruded into a chunky 3D block, so the letters look like soft pixel art.
 
+// 13 rows: 3 ascender rows, 7 x-height rows (baseline is row 9), 3 descender rows.
+const E3 = ["", "", ""];
 const NAME_GLYPHS: Record<string, string[]> = {
-  Y: ["##   ##", "##   ##", "##   ##", " ## ## ", "  ###  ", "  ###  ", "  ###  ", "  ###  ", " ##### "],
-  I: ["#####", " ### ", " ### ", " ### ", " ### ", " ### ", " ### ", " ### ", "#####"],
-  W: ["##     ##", "##     ##", "##     ##", "##  #  ##", "## ### ##", "## ### ##", "#### ####", "###   ###", "##     ##"],
-  E: ["#######", "##     ", "##     ", "##     ", "###### ", "##     ", "##     ", "##     ", "#######"],
-  N: ["##   ##", "###  ##", "###  ##", "#### ##", "## ####", "##  ###", "##  ###", "##   ##", "##   ##"],
-  D: ["###### ", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "###### "],
-  A: ["  ###  ", " ## ## ", "##   ##", "##   ##", "#######", "##   ##", "##   ##", "##   ##", "##   ##"],
-  P: ["###### ", "##   ##", "##   ##", "##   ##", "###### ", "##     ", "##     ", "##     ", "##     "],
-  H: ["##   ##", "##   ##", "##   ##", "##   ##", "#######", "##   ##", "##   ##", "##   ##", "##   ##"],
-  S: [" ##### ", "##   ##", "##     ", "##     ", " ##### ", "     ##", "     ##", "##   ##", " ##### "],
-  U: ["##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", " ##### "],
+  d: ["    ### ", "     ## ", "     ## ", "  ##### ", " ##  ## ", "##   ## ", "##   ## ", "##   ## ", " ##  ## ", "  ######", ...E3],
+  a: [...E3, " #####  ", "     ## ", "  ##### ", " ##  ## ", "##   ## ", "##  ### ", " ### ###", ...E3],
+  p: [...E3, "######  ", " ##   ##", " ##   ##", " ##   ##", " ##   ##", " ##   ##", " ###### ", " ##     ", " ##     ", "####    "],
+  h: ["###      ", " ##      ", " ##      ", " ## ###  ", " ###  ## ", " ##   ## ", " ##   ## ", " ##   ## ", " ##   ## ", "#### ####", ...E3],
+  n: [...E3, "### ###  ", " ###  ## ", " ##   ## ", " ##   ## ", " ##   ## ", " ##   ## ", "#### ####", ...E3],
+  e: [...E3, "  ####  ", " ##  ## ", "##    ##", "########", "##      ", " ##   ##", "  ##### ", ...E3],
+  s: [...E3, " ###### ", "##    ##", "###     ", " ###### ", "     ###", "##    ##", " ###### ", ...E3],
+  u: [...E3, "###  ### ", " ##   ## ", " ##   ## ", " ##   ## ", " ##   ## ", " ##  ### ", "  ### ###", ...E3],
 };
-const GLYPH_H = 9;
+// pad every row of a glyph to the same width
+for (const k of Object.keys(NAME_GLYPHS)) {
+  const w = Math.max(...NAME_GLYPHS[k].map((r) => r.length));
+  NAME_GLYPHS[k] = NAME_GLYPHS[k].map((r) => r.padEnd(w, " "));
+}
+const BASELINE = 3; // rows below the baseline (descenders)
+
 
 type Pt = [number, number];
 
@@ -490,34 +496,25 @@ function buildName(dark: boolean) {
     g.scale.setScalar(scale);
     return { group: g, width: (x - gap) * scale };
   };
-  const widthOf = (t: string) => [...t].reduce((w, ch) => w + NAME_GLYPHS[ch][0].length, 0);
-
-  const LINE_GAP = 1.6;
   const GAP = 1.2;
-  // DAPHNE sets the width; YIWEN is stretched and spaced to match it exactly
-  const bottom = word("DAPHNE", GAP, 1, 1);
-  const yiwenGap = 1.8;
-  const stretch = (bottom.width - yiwenGap * 4) / widthOf("YIWEN");
-  const top = word("YIWEN", yiwenGap, stretch, 1);
-  top.group.position.y = GLYPH_H + LINE_GAP;
-  const stackH = GLYPH_H * 2 + LINE_GAP;
-  // SHU is as tall as the two lines together
-  const shuScale = stackH / GLYPH_H;
-  const shu = word("SHU", GAP * 0.8, 1, shuScale);
-  shu.group.position.x = bottom.width + 2.2;
   const g = new Group();
-  g.add(top.group, bottom.group, shu.group);
+  const first = word("daphne", GAP, 1, 1);
+  const second = word("shu", GAP, 1, 1);
+  second.group.position.x = first.width + 4.5; // word space
+  g.add(first.group, second.group);
+  const nameW = first.width + 4.5 + second.width;
+  const stackH = 13; // full height incl. ascenders and descenders
   // Big "this way" arrow, almost level, as if hammered in by hand
-  const arrowX = bottom.width + 2.2 + shu.width + 3.5;
+  const arrowX = nameW + 3.5;
   const arrowHolder = new Group();
   const arrow = buildArrow(front, side);
   arrowHolder.add(arrow);
-  arrowHolder.position.set(arrowX, stackH * 0.42, 0.4);
+  arrowHolder.position.set(arrowX, BASELINE + 3.5, 0.4);
   arrowHolder.rotation.z = 0.06;
   arrowHolder.rotation.y = -0.08;
   const post = new Mesh(unitBox, mat(C.signPost));
-  post.scale.set(1.1, stackH * 0.42 + 1, 0.9);
-  post.position.set(arrowX + 5, (stackH * 0.42) / 2 - 0.5, 0.6);
+  post.scale.set(1.1, BASELINE + 4.5, 0.9);
+  post.position.set(arrowX + 5, (BASELINE + 3.5) / 2 - 0.5, 0.6);
   post.rotation.z = -0.03;
   post.castShadow = true;
   g.add(post, arrowHolder);
@@ -526,19 +523,25 @@ function buildName(dark: boolean) {
 
 /* ---------------- Far backdrop: voxel mountains and clouds ---------------- */
 
-function buildMountain(w: number, h: number, colors: number[], snow: boolean) {
-  const g = new Group();
-  const steps = Math.round(h / 0.9);
-  for (let i = 0; i < steps; i++) {
-    const t = i / steps;
-    const sw = w * (1 - t) + 0.8;
-    const top = i === steps - 1 || (snow && i >= steps - 2);
-    const m = new Mesh(unitBox, mat(top && snow ? 0xf3f5f0 : colors[i % colors.length]));
-    m.scale.set(sw, 0.92, sw * 0.6);
-    m.position.y = i * 0.9 + 0.46;
-    g.add(m);
+/** One flat mountain range: a stepped random-walk skyline traced and rounded like the letters. */
+function buildRange(rand: () => number, cols: number, maxH: number, cell: number, color: Color) {
+  const heights: number[] = [];
+  let h = 2 + Math.floor(rand() * 3);
+  let trend = 1;
+  for (let i = 0; i < cols; i++) {
+    if (rand() < 0.18) trend = -trend;
+    if (rand() < 0.7) h += trend * (rand() < 0.75 ? 1 : 2);
+    h = Math.max(2, Math.min(maxH, h));
+    if (h === maxH || h === 2) trend = -trend;
+    heights.push(h);
   }
-  return g;
+  const rows: string[] = [];
+  for (let r = maxH - 1; r >= 0; r--) rows.push(heights.map((hh) => (hh > r ? "#" : " ")).join(""));
+  const loops = traceGlyph(rows).filter((l) => area(l) > 0);
+  const shapes = loops.map((l) => roundedPath(new Shape(), l, 0.5, 1));
+  const m = new Mesh(new ShapeGeometry(shapes, 4), new MeshBasicMaterial({ color, fog: false }));
+  m.scale.setScalar(cell);
+  return m;
 }
 
 const cloudMat = new MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.45, transparent: true, opacity: 0.85 });
@@ -672,7 +675,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   scene.add(name.group);
   // Sized in resize(): as big as fits the screen width, up to 1.75 units tall
   function fitName(visibleW: number) {
-    const sc = Math.min(1.75 / name.height, (visibleW * 0.86) / name.width);
+    const sc = Math.min(2.4 / name.height, (visibleW * 0.88) / name.width);
     name.group.scale.setScalar(sc);
     name.group.position.set(-(name.width * sc) / 2, 0, NAME_Z);
   }
@@ -703,14 +706,19 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
 
   // Far backdrop
   const far = new Group();
-  const mtnColors = darkQuery.matches ? [[0x3a5446, 0x344c40], [0x2f4339, 0x2a3c33]] : [[0x8fb3a0, 0x86aa97], [0xa6c4b6, 0x9dbcae]];
-  for (let x = MIN_X - 30, i = 0; x < MAX_X + 30; i++) {
-    const w = 9 + rand() * 8;
-    const layer = i % 2;
-    const mtn = buildMountain(w, 5 + rand() * 6 - layer * 1.5, mtnColors[layer], rand() < 0.6);
-    mtn.position.set(x, -0.5, -34 - layer * 10);
-    far.add(mtn);
-    x += w * 0.55;
+  // Layered flat ranges, fading toward the sky colour the further back they are
+  const sky = new Color(darkQuery.matches ? 0x1d2a20 : 0xa8cba0);
+  const nearCol = new Color(darkQuery.matches ? 0x2c4a36 : 0x5f8f63);
+  const LAYERS = 6;
+  for (let L = 0; L < LAYERS; L++) {
+    const t = L / (LAYERS - 1);
+    const z = -12 - L * 9;
+    const cell = 0.6 + L * 0.3;
+    const span = (MAX_X - MIN_X + 40 + L * 30) / cell;
+    const range = buildRange(rand, Math.ceil(span), 4 + L, cell, nearCol.clone().lerp(sky, 0.15 + t * 0.7));
+    range.position.set(MIN_X - 20 - L * 15, -0.6 - L * 0.2, z);
+    range.renderOrder = -L;
+    far.add(range);
   }
   const clouds: Group[] = [];
   for (let i = 0; i < 9; i++) {
