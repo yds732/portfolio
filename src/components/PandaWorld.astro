@@ -70,7 +70,7 @@ const signs = [
     height: 100%;
     opacity: 0;
     transition: opacity 0.6s ease;
-    cursor: pointer;
+    cursor: var(--cursor-link, pointer);
   }
   .panda-world.ready :global(canvas) { opacity: 1; }
   .panda-world :global(canvas) { position: absolute; inset: 0; }
@@ -150,7 +150,7 @@ const signs = [
     border: 0;
     border-radius: 999px;
     padding: 10px 18px;
-    cursor: pointer;
+    cursor: var(--cursor-link, pointer);
     display: inline-flex;
     align-items: center;
     box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.4);

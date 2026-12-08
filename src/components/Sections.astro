@@ -179,7 +179,7 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
   .acc-item:first-child { border-top: 2px solid var(--text); }
   .acc-h { margin: 0; font: inherit; }
   .acc-btn {
-    all: unset; box-sizing: border-box; cursor: pointer;
+    all: unset; box-sizing: border-box; cursor: var(--cursor-link, pointer);
     display: flex; align-items: center; gap: clamp(12px, 2.4vw, 28px);
     width: 100%; padding: clamp(14px, 2.2vw, 22px) 0;
     color: var(--text);
@@ -290,7 +290,7 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
   .pj-meta h3 { margin: 0; font-size: clamp(18px, 2vw, 22px); letter-spacing: -0.01em; line-height: 1.25; }
   .pj-meta p { margin: 2px 0 0; color: var(--accent); font-size: 14px; }
   .pj-view {
-    all: unset; box-sizing: border-box; cursor: pointer;
+    all: unset; box-sizing: border-box; cursor: var(--cursor-link, pointer);
     font-size: 14px; font-weight: 600; white-space: nowrap;
     padding: 10px 16px; min-height: 44px; display: inline-flex; align-items: center;
     border: 1.5px solid var(--text); border-radius: 999px;
@@ -307,7 +307,7 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
 
   /* The slim arrow tab, parked off-screen to the left until a project is open. */
   .pj-tab {
-    all: unset; box-sizing: border-box; cursor: pointer;
+    all: unset; box-sizing: border-box; cursor: var(--cursor-link, pointer);
     position: absolute; left: 0; top: 0; bottom: 0; width: var(--tab); min-height: 44px;
     display: flex; flex-direction: column; justify-content: flex-start;
     background: var(--text); color: var(--bg);
@@ -379,7 +379,7 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
   .pj-summary { margin: 16px 0 0; color: var(--muted); }
   .pj-text .tags { margin-top: 16px; padding-top: 0; }
   .pj-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-  .pj-actions button.btn { cursor: pointer; font: inherit; font-size: 14px; font-weight: 550; color: var(--text); text-align: left; }
+  .pj-actions button.btn { cursor: var(--cursor-link, pointer); font: inherit; font-size: 14px; font-weight: 550; color: var(--text); text-align: left; }
   @media (max-width: 760px) {
     .pj { --tab: 44px; }
     .pj-detail { padding-left: calc(var(--tab) + 16px); }

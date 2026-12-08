@@ -211,35 +211,22 @@ function buildRock(rand: () => number) {
 /** A narrow voxel rock stack; its flat top is only just big enough for the panda. */
 function buildRockStack(h: number, rand: () => number) {
   const g = new Group();
-  const TOP_W = 0.78;
-  const TOP_D = 0.62;
+  const TOP_W = 0.72;
+  const TOP_D = 0.56;
   let y = 0;
   let i = 0;
   while (y < h - 0.01) {
     const bh = Math.min(h - y, 0.3 + rand() * 0.25);
     const t = y / h; // wider and rougher at the bottom
-    const w = TOP_W + (1 - t) * (0.35 + rand() * 0.2);
-    const d = TOP_D + (1 - t) * (0.25 + rand() * 0.15);
-    const off = y + bh >= h - 0.01 ? 0 : (rand() - 0.5) * 0.12;
+    const w = TOP_W + (1 - t) * (0.1 + rand() * 0.06);
+    const d = TOP_D + (1 - t) * (0.08 + rand() * 0.05);
+    const off = 0;
     g.add(box(w, bh, d, C.rock[(i + Math.floor(rand() * 3)) % 3], off, y + bh / 2, (rand() - 0.5) * 0.06));
-    // a few chunky knobs so it reads as rock, not a cake
-    if (y + bh < h - 0.05) {
-      for (let k = 0; k < 2; k++) {
-        const kw = 0.12 + rand() * 0.14;
-        const kh = Math.min(bh * 0.8, 0.1 + rand() * 0.15);
-        const sideX = (rand() < 0.5 ? -1 : 1) * (w / 2);
-        g.add(box(kw, kh, kw, C.rock[Math.floor(rand() * 3)], off + sideX, y + bh * (0.3 + rand() * 0.5), (rand() - 0.2) * d * 0.6));
-      }
-    }
     y += bh;
     i++;
   }
   // moss on the very top edge
   g.add(box(TOP_W + 0.02, 0.05, TOP_D + 0.02, C.grass[1], 0, h - 0.02, 0, false));
-  for (let k = 0; k < 3; k++) {
-    const mh = 0.08 + rand() * 0.12;
-    g.add(box(0.08, mh, 0.08, C.leaf[k % 4], (rand() - 0.5) * (TOP_W + 0.2), mh / 2 + rand() * h * 0.6, TOP_D / 2 + 0.06, false));
-  }
   return g;
 }
 
@@ -654,9 +641,11 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   scene.add(name.group);
   // Sized in resize(): as big as fits the screen width, up to 1.75 units tall
   function fitName(visibleW: number) {
-    const sc = Math.min(2.4 / name.height, (visibleW * 0.88) / name.width);
+    const sc = Math.min(1.95 / name.height, (visibleW * 0.72) / name.width);
     name.group.scale.setScalar(sc);
-    name.group.position.set(-(name.width * sc) / 2, NAME_LIFT, NAME_Z);
+    // sit left of centre: leave about 8% of the view as a left margin
+    const left = Math.max(-visibleW / 2 + visibleW * 0.08, -(name.width * sc) / 2 - visibleW * 0.12);
+    name.group.position.set(left, NAME_LIFT, NAME_Z);
   }
 
   const groves: { x: number; kind: "tree" | "bamboo"; n: number }[] = [];
@@ -1047,9 +1036,10 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     const reserve = camera.userData.reserve as number;
     const D = dist - NAME_Z;
     const halfH = D * Math.tan((camera.fov * Math.PI) / 360);
-    const lookY = 0.75 + reserve * halfH * 0.75;
-    camera.position.set(camX.v, 1.6 + reserve * halfH * 0.5, dist);
-    camera.lookAt(camX.v, lookY, NAME_Z);
+    const lookY = 1.35 + reserve * halfH * 0.75; // higher look = ground sits lower in frame
+    const SHIFT = 0.9; // whole scene sits a little left of centre
+    camera.position.set(camX.v + SHIFT, 2.1 + reserve * halfH * 0.5, dist);
+    camera.lookAt(camX.v + SHIFT, lookY, NAME_Z);
     sun.position.set(camX.v - 5, 10, 7);
     sun.target.position.set(camX.v, 0, 0);
 
