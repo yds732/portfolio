@@ -1,9 +1,3 @@
-@font-face {
-  font-family: "Sedgwick Ave Display";
-  src: url("/fonts/sedgwick-ave-display-signs.woff2") format("woff2");
-  font-display: swap;
-}
-
 :root {
   --bg: #fafaf7;
   --surface: #ffffff;

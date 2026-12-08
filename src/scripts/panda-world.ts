@@ -208,105 +208,64 @@ function buildRock(rand: () => number) {
   return g;
 }
 
-function buildPedestal(h: number, rand: () => number) {
+/** A narrow voxel rock stack; its flat top is only just big enough for the panda. */
+function buildRockStack(h: number, rand: () => number) {
   const g = new Group();
-  // pillar
-  g.add(box(1.0, h - 0.16, 0.8, C.pillar, 0, (h - 0.16) / 2, 0));
-  // planked top
-  const plankW = 1.9;
-  const rows = 4;
-  for (let i = 0; i < rows; i++) {
-    const d = 1.3 / rows;
-    g.add(box(plankW, 0.16, d - 0.01, C.plank[(i + Math.floor(rand() * 3)) % 3], 0, h - 0.08, -0.65 + d * (i + 0.5)));
+  const TOP_W = 0.78;
+  const TOP_D = 0.62;
+  let y = 0;
+  let i = 0;
+  while (y < h - 0.01) {
+    const bh = Math.min(h - y, 0.3 + rand() * 0.25);
+    const t = y / h; // wider and rougher at the bottom
+    const w = TOP_W + (1 - t) * (0.35 + rand() * 0.2);
+    const d = TOP_D + (1 - t) * (0.25 + rand() * 0.15);
+    const off = y + bh >= h - 0.01 ? 0 : (rand() - 0.5) * 0.12;
+    g.add(box(w, bh, d, C.rock[(i + Math.floor(rand() * 3)) % 3], off, y + bh / 2, (rand() - 0.5) * 0.06));
+    // a few chunky knobs so it reads as rock, not a cake
+    if (y + bh < h - 0.05) {
+      for (let k = 0; k < 2; k++) {
+        const kw = 0.12 + rand() * 0.14;
+        const kh = Math.min(bh * 0.8, 0.1 + rand() * 0.15);
+        const sideX = (rand() < 0.5 ? -1 : 1) * (w / 2);
+        g.add(box(kw, kh, kw, C.rock[Math.floor(rand() * 3)], off + sideX, y + bh * (0.3 + rand() * 0.5), (rand() - 0.2) * d * 0.6));
+      }
+    }
+    y += bh;
+    i++;
   }
-  // grass creeping up the base
-  for (let k = 0; k < 4; k++) {
-    const gh = 0.15 + rand() * 0.35;
-    const side = k % 2 ? 1 : -1;
-    g.add(box(0.18, gh, 0.12, C.leaf[k % 4], (rand() - 0.5) * 0.9, gh / 2, side * 0.42, false));
+  // moss on the very top edge
+  g.add(box(TOP_W + 0.02, 0.05, TOP_D + 0.02, C.grass[1], 0, h - 0.02, 0, false));
+  for (let k = 0; k < 3; k++) {
+    const mh = 0.08 + rand() * 0.12;
+    g.add(box(0.08, mh, 0.08, C.leaf[k % 4], (rand() - 0.5) * (TOP_W + 0.2), mh / 2 + rand() * h * 0.6, TOP_D / 2 + 0.06, false));
   }
   return g;
 }
 
-/* ---------------- Section signs: graffiti lettering with a neon outline ---------------- */
-// Font: Sedgwick Ave Display (SIL Open Font License), self-hosted in /public/fonts.
+/* ---------------- Section signs: rounded-pixel letters, outline lights up ---------------- */
 
-const SIGN_FONT = '"Sedgwick Ave Display", "Permanent Marker", cursive';
+const SIGN_FRONT = new Color(0x9d9993);
+const SIGN_SIDE = new Color(0x77736d);
+const SIGN_SIDE_LIT = new Color(0xffc46b);
 
-function drawSign(label: string, layer: "base" | "neon") {
-  const c = document.createElement("canvas");
-  const fontPx = 170;
-  const ctx0 = c.getContext("2d")!;
-  ctx0.font = `${fontPx}px ${SIGN_FONT}`;
-  const pad = 60;
-  c.width = Math.ceil(ctx0.measureText(label).width + pad * 2);
-  c.height = 300;
-  const ctx = c.getContext("2d")!;
-  ctx.font = `${fontPx}px ${SIGN_FONT}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineJoin = "round";
-  const x = c.width / 2;
-  const y = c.height / 2 + 8;
-  if (layer === "base") {
-    ctx.fillStyle = "#8f8b86";
-    ctx.fillText(label, x, y);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "rgba(60,55,50,0.35)";
-    ctx.strokeText(label, x, y);
-  } else {
-    // glow hugging the edge, then a bright thin core line
-    ctx.shadowColor = "rgba(255,170,60,0.95)";
-    ctx.shadowBlur = 26;
-    ctx.strokeStyle = "rgba(255,190,90,0.9)";
-    ctx.lineWidth = 9;
-    ctx.strokeText(label, x, y);
-    ctx.strokeText(label, x, y);
-    ctx.shadowBlur = 8;
-    ctx.strokeStyle = "#fff3d2";
-    ctx.lineWidth = 3;
-    ctx.strokeText(label, x, y);
-  }
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  t.anisotropy = 4;
-  return { tex: t, aspect: c.width / c.height };
-}
-
-/** A floating graffiti label. Unlit it is flat grey; lit, only the letter outlines glow. */
-function buildGraffitiSign(label: string, tilt: number) {
+/** Floating label in the same pixel letters as the name. When lit, only the edges glow softly. */
+function buildPixelSign(label: string) {
+  const front = new MeshLambertMaterial({ color: SIGN_FRONT.clone() });
+  const side = new MeshLambertMaterial({ color: SIGN_SIDE.clone(), emissive: 0xffa640, emissiveIntensity: 0 });
+  const w = pixelWord(label.toLowerCase(), front, side, { gap: 1, depth: 1.2, bevel: 0.32 });
+  const CELL = 0.03;
+  w.group.scale.setScalar(CELL);
+  w.group.position.x = (-w.width * CELL) / 2;
   const g = new Group();
-  const H = 1.0;
-  const baseMat = new MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0xffffff });
-  const neonMat = new MeshBasicMaterial({ transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false });
-  const base = new Mesh(new PlaneGeometry(1, 1), baseMat);
-  const neon = new Mesh(new PlaneGeometry(1, 1), neonMat);
-  neon.position.z = 0.01;
-  g.add(base, neon);
-  g.rotation.z = tilt;
-
-  const draw = () => {
-    const text = label.toUpperCase();
-    const b = drawSign(text, "base");
-    const n = drawSign(text, "neon");
-    baseMat.map?.dispose();
-    neonMat.map?.dispose();
-    baseMat.map = b.tex;
-    neonMat.map = n.tex;
-    baseMat.needsUpdate = neonMat.needsUpdate = true;
-    base.scale.set(H * b.aspect, H, 1);
-    neon.scale.set(H * n.aspect, H, 1);
-  };
-  draw();
-
+  g.add(w.group);
   let level = 0;
   return {
     group: g,
-    redraw: draw,
     update(target: number, dt: number) {
       level += (target - level) * Math.min(1, dt * (target > level ? 14 : 5));
-      neonMat.opacity = level;
-      baseMat.color.setScalar(1 - level * 0.45); // fill dims a little so the edge pops
+      side.color.copy(SIGN_SIDE).lerp(SIGN_SIDE_LIT, level);
+      side.emissiveIntensity = level * 0.55;
     },
   };
 }
@@ -353,6 +312,14 @@ const NAME_GLYPHS: Record<string, string[]> = {
   n: [...E3, "### ###  ", " ###  ## ", " ##   ## ", " ##   ## ", " ##   ## ", " ##   ## ", "#### ####", ...E3],
   e: [...E3, "  ####  ", " ##  ## ", "##    ##", "########", "##      ", " ##   ##", "  ##### ", ...E3],
   s: [...E3, " ###### ", "##    ##", "###     ", " ###### ", "     ###", "##    ##", " ###### ", ...E3],
+  b: ["###     ", " ##     ", " ##     ", " #####  ", " ##  ## ", " ##   ##", " ##   ##", " ##   ##", " ##  ## ", "######  ", ...E3],
+  o: [...E3, "  ####  ", " ##  ## ", "##    ##", "##    ##", "##    ##", " ##  ## ", "  ####  ", ...E3],
+  t: ["        ", "  ##    ", "  ##    ", "####### ", "  ##    ", "  ##    ", "  ##    ", "  ##    ", "  ##  ##", "   #### ", ...E3],
+  r: [...E3, "### ### ", " #### ##", " ##     ", " ##     ", " ##     ", " ##     ", "####    ", ...E3],
+  j: ["      ", "   ## ", "      ", "  ### ", "   ## ", "   ## ", "   ## ", "   ## ", "   ## ", "   ## ", "##  ##", " #### ", "      "],
+  i: ["    ", " ## ", "    ", "### ", " ## ", " ## ", " ## ", " ## ", " ## ", "####", ...E3],
+  c: [...E3, "  ##### ", " ##   ##", "##      ", "##      ", "##      ", " ##   ##", "  ##### ", ...E3],
+  x: [...E3, "###  ###", " ##  ## ", "  ####  ", "   ##   ", "  ####  ", " ##  ## ", "###  ###", ...E3],
   u: [...E3, "###  ### ", " ##   ## ", " ##   ## ", " ##   ## ", " ##   ## ", " ##  ### ", "  ### ###", ...E3],
 };
 // pad every row of a glyph to the same width
@@ -470,42 +437,52 @@ function glyphShapes(ch: string, sx: number) {
   });
 }
 
+function pixelWord(
+  text: string,
+  front: MeshLambertMaterial,
+  side: MeshLambertMaterial,
+  { gap = 1.2, depth = 1.6, bevel = 0.12 } = {},
+) {
+  const g = new Group();
+  let x = 0;
+  for (const ch of text) {
+    if (ch === " ") {
+      x += 3;
+      continue;
+    }
+    const geo = new ExtrudeGeometry(glyphShapes(ch, 1), {
+      depth,
+      curveSegments: 5,
+      bevelEnabled: true,
+      bevelThickness: 0.18,
+      bevelSize: bevel,
+      bevelSegments: 2,
+    });
+    const m = new Mesh(geo, [front, side]);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.position.x = x;
+    g.add(m);
+    x += NAME_GLYPHS[ch][0].length + gap;
+  }
+  return { group: g, width: x - gap };
+}
+
 function buildName(dark: boolean) {
   const front = new MeshLambertMaterial({ color: dark ? 0xfff1dc : 0xfff6ea });
   const side = new MeshLambertMaterial({ color: C.furDeep });
-  const DEPTH = 1.6;
-  const word = (text: string, gap: number, sx: number, scale: number) => {
-    const g = new Group();
-    let x = 0;
-    for (const ch of text) {
-      const geo = new ExtrudeGeometry(glyphShapes(ch, sx), {
-        depth: DEPTH,
-        curveSegments: 5,
-        bevelEnabled: true,
-        bevelThickness: 0.18,
-        bevelSize: 0.12,
-        bevelSegments: 2,
-      });
-      const m = new Mesh(geo, [front, side]);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      m.position.x = x;
-      g.add(m);
-      x += NAME_GLYPHS[ch][0].length * sx + gap;
-    }
-    g.scale.setScalar(scale);
-    return { group: g, width: (x - gap) * scale };
-  };
-  const GAP = 1.2;
   const g = new Group();
-  const first = word("daphne", GAP, 1, 1);
-  const second = word("shu", GAP, 1, 1);
-  second.group.position.x = first.width + 4.5; // word space
+  // "daphne" on top, "shu" underneath, right edges lined up
+  const first = pixelWord("daphne", front, side);
+  const second = pixelWord("shu", front, side);
+  const LINE = 11; // rows between the two lines (keeps p's tail clear of h)
+  first.group.position.y = LINE;
+  second.group.position.x = first.width - second.width;
   g.add(first.group, second.group);
-  const nameW = first.width + 4.5 + second.width;
-  const stackH = 13; // full height incl. ascenders and descenders
+  const nameW = first.width;
+  const stackH = LINE + 13;
   // Big "this way" arrow, almost level, as if hammered in by hand
-  const arrowX = nameW + 3.5;
+  const arrowX = nameW + 3;
   const arrowHolder = new Group();
   const arrow = buildArrow(front, side);
   arrowHolder.add(arrow);
@@ -529,8 +506,9 @@ function buildRange(rand: () => number, cols: number, maxH: number, cell: number
   let h = 2 + Math.floor(rand() * 3);
   let trend = 1;
   for (let i = 0; i < cols; i++) {
-    if (rand() < 0.18) trend = -trend;
-    if (rand() < 0.7) h += trend * (rand() < 0.75 ? 1 : 2);
+    // calm skyline: long flat runs, gentle one-step changes
+    if (rand() < 0.1) trend = -trend;
+    if (rand() < 0.3) h += trend;
     h = Math.max(2, Math.min(maxH, h));
     if (h === maxH || h === 2) trend = -trend;
     heights.push(h);
@@ -636,10 +614,10 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   // Layout: one pedestal ("spot") per section along x
   // Spot 0 is "home", on the grass in front of your name; spots 1.. are the
   // platforms, one per section.
-  const GAP = 5.2;
-  const FIRST = 7;
+  const GAP = 2.9;
+  const FIRST = 5.6;
   const spotXs = [0, ...signs.map((_, i) => FIRST + i * GAP)];
-  const heights = [0, ...signs.map((_, i) => [0.7, 1.0, 0.8, 1.1][i % 4])];
+  const heights = [0, ...signs.map((_, i) => [1.1, 2.3, 1.5, 2.9][i % 4])];
   const MIN_X = -7;
   const MAX_X = spotXs[spotXs.length - 1] + 5;
   const rand = rng(11);
@@ -672,12 +650,13 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   // Groves: trees and bamboo clumped together behind the path
   const name = buildName(darkQuery.matches);
   const NAME_Z = -2.4;
+  const NAME_LIFT = 0.3; // hovers just above the grass
   scene.add(name.group);
   // Sized in resize(): as big as fits the screen width, up to 1.75 units tall
   function fitName(visibleW: number) {
     const sc = Math.min(2.4 / name.height, (visibleW * 0.88) / name.width);
     name.group.scale.setScalar(sc);
-    name.group.position.set(-(name.width * sc) / 2, 0, NAME_Z);
+    name.group.position.set(-(name.width * sc) / 2, NAME_LIFT, NAME_Z);
   }
 
   const groves: { x: number; kind: "tree" | "bamboo"; n: number }[] = [];
@@ -695,27 +674,18 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
       scene.add(item);
     }
   }
-  for (let x = MIN_X; x < MAX_X; x += 2.5 + rand() * 2) {
-    if (spotXs.every((sx) => Math.abs(sx - x) > 1.6) && rand() < 0.6) {
-      const r = buildRock(rand);
-      r.position.set(x, 0, 1.3 + rand() * 0.5);
-      r.rotation.y = (rand() - 0.5) * 0.6;
-      scene.add(r);
-    }
-  }
-
   // Far backdrop
   const far = new Group();
   // Layered flat ranges, fading toward the sky colour the further back they are
   const sky = new Color(darkQuery.matches ? 0x1d2a20 : 0xa8cba0);
   const nearCol = new Color(darkQuery.matches ? 0x2c4a36 : 0x5f8f63);
-  const LAYERS = 6;
+  const LAYERS = 4;
   for (let L = 0; L < LAYERS; L++) {
     const t = L / (LAYERS - 1);
-    const z = -12 - L * 9;
-    const cell = 0.6 + L * 0.3;
+    const z = -14 - L * 12;
+    const cell = 0.9 + L * 0.5;
     const span = (MAX_X - MIN_X + 40 + L * 30) / cell;
-    const range = buildRange(rand, Math.ceil(span), 4 + L, cell, nearCol.clone().lerp(sky, 0.15 + t * 0.7));
+    const range = buildRange(rand, Math.ceil(span), 4 + Math.floor(L / 2), cell, nearCol.clone().lerp(sky, 0.15 + t * 0.7));
     range.position.set(MIN_X - 20 - L * 15, -0.6 - L * 0.2, z);
     range.renderOrder = -L;
     far.add(range);
@@ -731,17 +701,15 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
 
   // Pedestals with signs
   const signBoards = signs.map((s, i) => {
-    const p = buildPedestal(heights[i + 1], rand);
+    const p = buildRockStack(heights[i + 1], rand);
     p.position.set(spotXs[i + 1], 0, 0);
     scene.add(p);
-    const sign = buildGraffitiSign(s.label, [-0.05, 0.035, -0.025, 0.05][i % 4]);
-    sign.group.position.set(spotXs[i + 1], heights[i + 1] + 1.25, -0.3);
+    const sign = buildPixelSign(s.label);
+    sign.group.position.set(spotXs[i + 1], heights[i + 1] + 0.85, -0.3);
     scene.add(sign.group);
     return sign;
   });
   let litSpot = -1; // spot whose sign is lit (0 = home has none)
-  // Re-draw the labels once the graffiti font has loaded
-  document.fonts?.load(`170px ${SIGN_FONT}`).then(() => signBoards.forEach((b) => b.redraw())).catch(() => {});
 
   const panda = buildPanda();
   const PANDA_SCALE = 0.4;
@@ -785,7 +753,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
       return;
     }
     state.spot = next;
-    hopTo(spotXs[next], heights[next], 0.9);
+    hopTo(spotXs[next], heights[next], 0.55 + Math.abs(heights[next] - state.base) * 0.35);
   }
 
   if (!reduceMotion) setTimeout(() => hopTo(spotXs[0], heights[0], 1.4), 350);
@@ -968,6 +936,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     signBoards.forEach((b, i) => b.update(i + 1 === litSpot && !state.hop ? 1 : 0, dt));
     setPrompt(resting && state.spot > 0 ? state.spot - 1 : -1);
 
+    if (!reduceMotion) name.group.position.y = NAME_LIFT + Math.sin(time * 1.4) * 0.04;
     if (!reduceMotion) name.arrow.position.x = Math.max(0, Math.sin(time * 3)) * 0.9;
     for (let i = 0; i < clouds.length; i++) {
       const c = clouds[i];
