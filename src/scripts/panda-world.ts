@@ -16,6 +16,7 @@ import {
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
+  RingGeometry,
   Scene,
   SRGBColorSpace,
   ShapeGeometry,
@@ -42,8 +43,6 @@ const C = {
   dark: 0x2a1310,
   eye: 0x140b08,
   tailLight: 0xf4a35e,
-  moss: [0x82b85f, 0x6fa651, 0x8ac167],
-  rock: [0xf2f6fc, 0xe2e9f2, 0xd3dbe6, 0xeaf0f7, 0xc8d1dd, 0xfafcff], // whites and cool white-greys
   signWood: 0xb8793f,
 };
 
@@ -152,69 +151,6 @@ function buildPanda() {
 
   return { root, body, head, legs, tail, eyes };
 }
-
-/* ---------------- Scenery (voxel) ---------------- */
-
-/**
- * A floating island: an irregular stack of tilted voxel rocks hanging under a flat mossy top.
- * Local origin is the centre of the top surface (where the panda stands); everything hangs below y = 0.
- */
-function buildIsland(rand: () => number) {
-  const g = new Group();
-  const pick = () => C.rock[Math.floor(rand() * C.rock.length)];
-  const TOP_W = 0.78 + rand() * 0.1;
-  const TOP_D = 0.6 + rand() * 0.08;
-  // Top rock: flat (only turned about y) so the panda lands on a level surface
-  const topH = 0.28 + rand() * 0.08;
-  const top = box(TOP_W, topH, TOP_D, pick(), 0, -topH / 2 - 0.04, 0);
-  top.rotation.y = (rand() - 0.5) * 0.12;
-  g.add(top);
-  // Moss cap and a few drips down the sides
-  const moss = box(TOP_W + 0.04, 0.08, TOP_D + 0.04, C.moss[0], 0, -0.04, 0, false);
-  moss.rotation.y = top.rotation.y;
-  g.add(moss);
-  const drips = 2 + Math.floor(rand() * 3);
-  for (let i = 0; i < drips; i++) {
-    const dw = 0.1 + rand() * 0.14;
-    const dh = 0.08 + rand() * 0.14;
-    const side = rand() < 0.5 ? -1 : 1;
-    const along = (rand() - 0.5) * (TOP_W - dw);
-    const d = box(dw, dh, 0.05, C.moss[1 + Math.floor(rand() * 2)], along, -0.04 - dh / 2, side * (TOP_D / 2 + 0.02), false);
-    d.rotation.y = top.rotation.y;
-    g.add(d);
-  }
-  // Rocks below: irregular sizes and order (a small one can sit under a bigger one), each a little tilted
-  let y = -0.04 - topH + 0.04; // overlap slightly into the rock above
-  const n = 2 + Math.floor(rand() * 4); // 3..6 rocks with the top one (plus chips and a pebble)
-  let cx = 0;
-  for (let i = 0; i < n; i++) {
-    const t = i / Math.max(1, n - 1); // 0 near the top .. 1 at the very bottom
-    const taper = 1 - t * 0.55;
-    const w = TOP_W * taper * (0.62 + rand() * 0.5);
-    const d = TOP_D * taper * (0.7 + rand() * 0.4);
-    const h = 0.2 + rand() * 0.22;
-    cx = Math.max(-0.2, Math.min(0.2, cx + (rand() - 0.5) * 0.22));
-    const r = box(w, h, d, pick(), cx, y - h / 2, (rand() - 0.5) * 0.1);
-    r.rotation.set((rand() - 0.5) * 0.14, (rand() - 0.5) * 0.6, (rand() - 0.5) * 0.16);
-    g.add(r);
-    // the odd chip of a second rock beside it, for a less tidy outline
-    if (rand() < 0.35 && i < n - 1) {
-      const cw = 0.14 + rand() * 0.14;
-      const c = box(cw, cw * 0.9, cw, pick(), cx + (rand() < 0.5 ? -1 : 1) * (w / 2), y - h * 0.4, (rand() - 0.5) * 0.15);
-      c.rotation.set(rand() * 0.3, rand() * 0.8, rand() * 0.3);
-      g.add(c);
-    }
-    y -= h - 0.05;
-  }
-  // a tiny pebble dangling at the tip
-  const pw = 0.1 + rand() * 0.08;
-  const peb = box(pw, pw, pw, pick(), cx + (rand() - 0.5) * 0.1, y - pw / 2 + 0.02, 0);
-  peb.rotation.set(0.2, rand(), 0.15);
-  g.add(peb);
-  return g;
-}
-
-/* ---------------- Section signs: rounded-pixel letters, outline lights up ---------------- */
 
 /* ---------------- Flat 2D lettering (same bold condensed font as the section titles) ---------------- */
 
@@ -487,23 +423,12 @@ function buildName(dark: boolean) {
   const text = textPlane(["daphne", "shu"], [{ fill: deep, dx: 0.035, dy: 0.035 }, { fill: cream }]);
   const g = new Group();
   g.add(text.mesh);
-  const arrowHolder = new Group();
-  const arrow = buildArrow(cream, deep);
-  arrowHolder.add(arrow);
-  arrowHolder.rotation.z = 0.06;
-  g.add(arrowHolder);
-  const out = { group: g, arrow, width: 1, height: 1, redraw };
-  function layout() {
-    // arrow beside "shu", pointing at the panda's island
-    arrowHolder.position.set(text.width + 0.12, 0.3, 0.01);
-    out.width = text.width + 0.12 + 0.92;
-    out.height = text.height;
-  }
+  const out = { group: g, width: text.width, height: text.height, cream, deep, redraw };
   function redraw() {
     text.draw();
-    layout();
+    out.width = text.width;
+    out.height = text.height;
   }
-  layout();
   return out;
 }
 
@@ -626,13 +551,13 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   // Layout: one floating rock island ("spot") per section along x.
   // Spot 0 is "home", just right of your name; spots 1.. are one per section.
   const GAP = 2.9;
-  const HOME_X = 2.4; // just past the tip of the arrow beside your name
+  const HOME_X = 2.4; // the panda starts on the arrow beside your name
   const FIRST = HOME_X + 3.1;
   const spotXs = [HOME_X, ...signs.map((_, i) => FIRST + i * GAP)];
   const rand = rng(11);
-  // All islands float at roughly the same height
+  // The arrow and the invisible "air pads" all sit at about the same height
   const ISLAND_Y = 0.9;
-  const baseTops = spotXs.map((_, i) => ISLAND_Y + [0, 0.12, -0.1, 0.06, -0.14, 0.1, -0.05][i % 7]);
+  const baseTops = spotXs.map((_, i) => ISLAND_Y + [0, 0.06, -0.04, 0.03, -0.06, 0.05, -0.02][i % 7]);
   const MIN_X = -7;
   const MAX_X = spotXs[spotXs.length - 1] + 5;
 
@@ -643,19 +568,32 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   // Camera x when the panda is home; on wide screens the panda sits right of centre, past the arrow tip
   let homeCamX = 0.9;
   // Sized in resize(): as big as fits the screen width, up to 1.75 units tall
-  function fitName(visibleW: number, narrow: boolean) {
-    const sc = Math.min(1.95 / name.height, (visibleW * (narrow ? 0.8 : 0.72)) / name.width);
-    name.group.scale.setScalar(sc);
+  // The home "platform": a flat arrow pointing right, the panda standing on its shaft
+  const ARROW_S = 1.15;
+  const arrow = buildArrow(name.cream, name.deep);
+  arrow.scale.setScalar(ARROW_S);
+  const arrowLeft = HOME_X - 0.24 * ARROW_S; // shaft runs 0..0.52 (arrow units); the panda stands on it, head clear of the tip
+  arrow.position.set(arrowLeft, baseTops[0] - 0.11 * ARROW_S, -0.35);
+  arrow.rotation.z = 0.03;
+  scene.add(arrow);
+
+  function fitName(visibleW: number, narrow: boolean, dist: number) {
+    let sc: number;
     let left: number;
     if (narrow) {
-      // centred, floating above the home island
+      // centred, floating above the arrow
+      sc = Math.min(1.35 / name.height, (visibleW * 0.62) / name.width);
       left = homeCamX - (name.width * sc) / 2;
-      nameLift = ISLAND_Y + 0.75;
+      nameLift = ISLAND_Y + 0.45;
     } else {
-      // sit left of centre: leave about 8% of the view as a left margin
-      left = homeCamX - 0.9 + Math.max(-visibleW / 2 + visibleW * 0.08, -(name.width * sc) / 2 - visibleW * 0.12);
+      // right edge just left of the arrow (projected back to the name's depth), left edge inside the view
+      const right = homeCamX + (arrowLeft - 1.05 - homeCamX) * ((dist - NAME_Z) / dist);
+      const minLeft = homeCamX - visibleW / 2 + visibleW * 0.06;
+      sc = Math.min(1.95 / name.height, (right - minLeft) / name.width);
+      left = right - name.width * sc;
       nameLift = 0.55;
     }
+    name.group.scale.setScalar(sc);
     name.group.position.set(left, nameLift, NAME_Z);
   }
 
@@ -708,18 +646,34 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   }
   scene.add(far);
 
-  // Floating islands (home + one per section), each bobbing gently on its own
-  const islands = spotXs.map((x, i) => {
-    const g = buildIsland(rand);
-    g.position.set(x, baseTops[i], 0);
-    g.rotation.y = (rand() - 0.5) * 0.3;
-    scene.add(g);
-    return { group: g, phase: rand() * Math.PI * 2, speed: 0.7 + rand() * 0.35 };
-  });
-  const BOB = reduceMotion ? 0 : 0.06;
+  // Invisible "air pads": nothing to see, just a faint ring that puffs out under the feet on landing
   let time = 0;
-  /** Current height of the top of island i (where the panda stands). */
-  const topOf = (i: number) => baseTops[i] + Math.sin(time * islands[i].speed + islands[i].phase) * BOB;
+  const topOf = (i: number) => baseTops[i];
+  const puffGeo = new RingGeometry(0.42, 0.5, 40);
+  const puffs = Array.from({ length: 3 }, () => {
+    const m = new Mesh(puffGeo, new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.visible = false;
+    scene.add(m);
+    return { m, t: 1 };
+  });
+  const puff = (x: number, y: number) => {
+    if (reduceMotion) return;
+    const p = puffs.find((q) => q.t >= 1) ?? puffs[0];
+    p.t = 0;
+    p.m.position.set(x, y + 0.01, 0);
+    p.m.visible = true;
+  };
+  const updatePuffs = (dt: number) => {
+    for (const p of puffs) {
+      if (p.t >= 1) continue;
+      p.t = Math.min(1, p.t + dt / 0.55);
+      const e = 1 - Math.pow(1 - p.t, 3);
+      p.m.scale.setScalar(0.35 + e * 0.9);
+      (p.m.material as MeshBasicMaterial).opacity = 0.5 * (1 - p.t);
+      if (p.t >= 1) p.m.visible = false;
+    }
+  };
 
   const signBoards = signs.map((s, i) => {
     const sign = buildPixelSign(s.label);
@@ -827,7 +781,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     camera.userData.dist = w < 640 ? 10 : 10.5;
     const narrow = w / h < 1;
     homeCamX = HOME_X - (narrow ? 0 : Math.min(1.5, tanV * camera.aspect * camera.userData.dist * 0.3));
-    fitName(2 * tanV * camera.aspect * (camera.userData.dist - NAME_Z), narrow);
+    fitName(2 * tanV * camera.aspect * (camera.userData.dist - NAME_Z), narrow, camera.userData.dist);
     // Leave the top part of the scene clear for the text overlay
     const overlay = container.querySelector<HTMLElement>(".pw-overlay");
     camera.userData.reserve = overlay ? Math.min(0.6, (overlay.offsetHeight + 24) / h) : 0;
@@ -1013,7 +967,10 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
           state.squash = 1;
           if (landedNew) {
             litSpot = state.spot;
-            if (state.spot > 0) ding();
+            if (state.spot > 0) {
+              ding();
+              puff(state.x, state.y);
+            }
           }
           if (state.queued) {
             const q = state.queued;
@@ -1023,8 +980,8 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
         }
       }
     }
-    // Standing: ride along with the island's bob
     if (!state.hop) state.y = topOf(state.spot);
+    updatePuffs(dt);
     if (!state.hop || state.hop.t >= 0) state.squash = Math.max(0, state.squash - dt * 6);
 
     const turnIn = state.hop ? 0 : 0.55;
@@ -1089,11 +1046,8 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
 
     const resting = !state.hop && Math.abs(state.x - spotXs[state.spot]) < 0.01;
     signBoards.forEach((b, i) => b.update(i + 1 === litSpot && !state.hop ? 1 : 0, dt));
-    islands.forEach((isl, i) => (isl.group.position.y = topOf(i)));
-    signBoards.forEach((b, i) => (b.group.position.y = topOf(i + 1) + 0.85));
     setPrompt(resting && state.spot > 0 ? state.spot - 1 : -1);
 
-    if (!reduceMotion) name.arrow.position.x = Math.max(0, Math.sin(time * 3)) * 0.07;
     for (let i = 0; i < clouds.length; i++) {
       const c = clouds[i];
       c.position.x += dt * (0.15 + (i % 3) * 0.05) * (reduceMotion ? 0 : 1);
