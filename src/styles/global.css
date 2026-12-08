@@ -58,7 +58,7 @@ a { color: inherit; }
 @media (max-width: 640px) { .nav ul { gap: 16px; } .nav ul li.hide-sm { display: none; } }
 
 /* Hero */
-.hero { padding: 120px 0 96px; }
+.hero { padding: 120px 0 72px; }
 .eyebrow {
   font-family: var(--mono); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--accent); margin: 0 0 20px;

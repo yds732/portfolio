@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import PandaWorld from "../components/PandaWorld.astro";
 import { site, about, projects, experience, leadership, education, skills, awards } from "../data/site";
 
 const year = new Date().getFullYear();
@@ -42,6 +43,8 @@ const title = `${site.name} · Engineering portfolio`;
           <a class="btn" href={`mailto:${site.email}`}>Email me</a>
         </div>
       </div>
+
+      <PandaWorld />
 
       <section id="about">
         <div class="wrap">
