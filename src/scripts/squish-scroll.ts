@@ -7,10 +7,9 @@
 //  1. Resistance: just after leaving the top, the sheet is pushed down a little
 //     (rubber band), so the content lags the scroll, then it catches up.
 //  2. Flood: the sheet's top edge is an SVG membrane drawn as a thick liquid.
-//     While the hero is being covered, a big gooey blob wells up from the middle
-//     of the edge and floods up over the hero (driven by scroll *position*),
-//     with scroll velocity pushing it further. A soft, slightly under-damped
-//     spring makes it lag, stretch and overshoot like syrup; two smaller side
+//     While the hero is being covered, scroll velocity pushes a big gooey blob up
+//     from the middle of the edge. An under-damped spring pulls it back to
+//     equilibrium (flat) as soon as scrolling slows, with an overshoot wobble; two smaller side
 //     lobes follow the main blob on slower springs so it wobbles. Scrolling back
 //     up lets the blob slump / drip back down at the same viscous pace.
 //     Once the sheet reaches the top of the viewport the edge settles flat.
@@ -21,13 +20,13 @@ const OVERLAP = 24; // keep in sync with --sheet-overlap in global.css
 const BAND = 200; // peak lag = LAG*BAND*4/27 ≈ 18px, kept below OVERLAP
 /** Fraction of the scroll that the sheet lags by at the very start. */
 const LAG = 0.6;
-/** Peak flood height as a fraction of the viewport height. */
-const FLOOD = 0.5;
-/** Extra bulge per px/frame of scroll velocity (fraction of the viewport). */
-const VEL_GAIN = 0.006;
-/** Main blob spring: soft and only slightly under-damped (ζ ≈ 0.6) -> syrupy, small overshoot. */
-const STIFFNESS = 55;
-const DAMPING = 9;
+/** Largest bulge, as a fraction of the viewport height. */
+const MAX_BULGE = 0.42;
+/** Bulge per px/frame of scroll velocity (fraction of the viewport). */
+const VEL_GAIN = 0.011;
+/** Main blob spring: under-damped (ζ ≈ 0.35) -> it overshoots, wobbles and settles back flat. */
+const STIFFNESS = 80;
+const DAMPING = 6.2;
 /** Side lobes: softer, less damped -> they trail the main blob and wobble. */
 const LOBE_K = 32;
 const LOBE_C = 4.2;
@@ -89,15 +88,13 @@ export function initSquishScroll(): void {
   /** Room above the flat edge (px) before the blob would hit the header / viewport top. */
   const room = (s: number) => Math.max(0, sheetTop - s - headerH - 8);
 
-  /** Where the blob wants to be for this scroll position (and velocity). */
+  /** Where the blob wants to be: driven only by scroll velocity, so it always springs back flat. */
   const target = (s: number): number => {
     if (reduce.matches) return 0;
     const p = s / heroH; // 0 at top, 1 once the hero has scrolled away
     if (p <= 0 || p >= 1.15) return 0;
-    // Wells up fast, stays full while the hero is covered, drains as the edge nears the top.
-    const env = smooth(0, 0.28, p) * (1 - smooth(0.72, 1.05, p));
-    let t = FLOOD * vh * env + clamp(vel * VEL_GAIN * vh, -0.12 * vh, 0.22 * vh) * (env > 0 ? 1 : 0.4);
-    // Soft cap: flood right up to (but not past) the header.
+    let t = clamp(vel * VEL_GAIN * vh, -0.1 * vh, MAX_BULGE * vh);
+    // Soft cap: never past the header.
     const r = room(s);
     if (t > r * 0.7) t = r * 0.7 + (t - r * 0.7) * 0.35;
     return clamp(t, -OVERLAP + 4, r + 30);
@@ -190,7 +187,7 @@ export function initSquishScroll(): void {
   const wake = () => {
     if (raf) return;
     lastT = 0;
-    lastY = window.scrollY;
+    // keep lastY from when the loop last stopped, so the first frame sees this scroll's movement
     raf = requestAnimationFrame(tick);
   };
 
@@ -201,12 +198,11 @@ export function initSquishScroll(): void {
 
   sheet.classList.add("squishy");
   measure();
-  bulge = target(window.scrollY); // e.g. page restored mid-scroll
   window.addEventListener("scroll", wake, { passive: true });
   window.addEventListener("resize", onResize, { passive: true });
   window.addEventListener("load", onResize, { once: true });
   reduce.addEventListener?.("change", () => {
-    bulge = target(window.scrollY);
+    bulge = 0;
     bv = l1 = l2 = l1v = l2v = sway = sv = 0;
     draw();
   });
