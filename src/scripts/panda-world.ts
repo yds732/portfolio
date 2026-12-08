@@ -265,7 +265,7 @@ function textTexture(label: string, dark: boolean) {
 function buildSign(label: string, dark: boolean) {
   const g = new Group();
   const post = mesh(new BoxGeometry(0.14, 1.5, 0.14), PALETTE.woodDark);
-  post.position.y = 0.75;
+  post.position.set(0, 0.75, -0.14);
   const board = mesh(new BoxGeometry(1.7, 0.66, 0.12), PALETTE.wood);
   board.position.y = 1.45;
   const face = new Mesh(new PlaneGeometry(1.56, 0.54), new MeshBasicMaterial({ map: textTexture(label, dark) }));
