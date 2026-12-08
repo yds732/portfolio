@@ -66,6 +66,23 @@ function mat(color: number) {
   return m;
 }
 
+const smoothMats = new Map<number, MeshLambertMaterial>();
+function smoothMat(color: number) {
+  let m = smoothMats.get(color);
+  if (!m) {
+    m = new MeshLambertMaterial({ color });
+    smoothMats.set(color, m);
+  }
+  return m;
+}
+
+function smooth(geo: BufferGeometry, color: number, shadow = true) {
+  const m = new Mesh(geo, smoothMat(color));
+  m.castShadow = shadow;
+  m.receiveShadow = true;
+  return m;
+}
+
 function mesh(geo: BufferGeometry, color: number, shadow = true) {
   const m = new Mesh(geo, mat(color));
   m.castShadow = shadow;
@@ -88,54 +105,54 @@ function buildPanda() {
   const body = new Group(); // bobs while walking
   root.add(body);
 
-  const torso = mesh(new IcosahedronGeometry(0.5, 1), PALETTE.fur);
-  torso.scale.set(1.35, 0.82, 0.82);
+  const torso = smooth(new SphereGeometry(0.5, 24, 16), PALETTE.fur);
+  torso.scale.set(1.4, 0.7, 0.68);
   torso.position.y = 0.78;
   body.add(torso);
 
-  const belly = mesh(new IcosahedronGeometry(0.5, 1), PALETTE.dark);
-  belly.scale.set(1.12, 0.55, 0.7);
+  const belly = smooth(new SphereGeometry(0.5, 24, 16), PALETTE.dark);
+  belly.scale.set(1.15, 0.45, 0.58);
   belly.position.y = 0.62;
   body.add(belly);
 
   // Head
   const head = new Group();
   head.position.set(0.74, 1.16, 0);
-  head.scale.setScalar(1.18);
+  head.scale.setScalar(1.1);
   body.add(head);
 
-  const skull = mesh(new IcosahedronGeometry(0.42, 1), PALETTE.fur);
+  const skull = smooth(new SphereGeometry(0.42, 24, 16), PALETTE.fur);
   skull.scale.set(0.95, 0.88, 1.08);
   head.add(skull);
 
-  const muzzle = mesh(new IcosahedronGeometry(0.19, 1), PALETTE.white);
+  const muzzle = smooth(new SphereGeometry(0.19, 24, 16), PALETTE.white);
   muzzle.scale.set(1.1, 0.78, 1.15);
   muzzle.position.set(0.32, -0.12, 0);
   head.add(muzzle);
 
-  const nose = mesh(new IcosahedronGeometry(0.065, 0), PALETTE.eye, false);
+  const nose = smooth(new SphereGeometry(0.065, 24, 16), PALETTE.eye, false);
   nose.position.set(0.52, -0.06, 0);
   head.add(nose);
 
   const eyes: Mesh[] = [];
   for (const s of [-1, 1]) {
-    const cheek = mesh(new IcosahedronGeometry(0.15, 1), PALETTE.white, false);
+    const cheek = smooth(new SphereGeometry(0.15, 24, 16), PALETTE.white, false);
     cheek.scale.set(0.8, 0.75, 0.6);
     cheek.position.set(0.2, -0.14, 0.27 * s);
     head.add(cheek);
 
-    const brow = mesh(new IcosahedronGeometry(0.07, 0), PALETTE.white, false);
+    const brow = smooth(new SphereGeometry(0.07, 24, 16), PALETTE.white, false);
     brow.scale.set(0.8, 0.6, 1.2);
     brow.position.set(0.3, 0.15, 0.17 * s);
     head.add(brow);
 
-    const tear = mesh(new IcosahedronGeometry(0.06, 0), PALETTE.dark, false);
+    const tear = smooth(new SphereGeometry(0.06, 24, 16), PALETTE.dark, false);
     tear.scale.set(0.6, 1.6, 0.6);
     tear.position.set(0.33, -0.08, 0.22 * s);
     tear.rotation.z = 0.5;
     head.add(tear);
 
-    const eye = mesh(new SphereGeometry(0.058, 8, 6), PALETTE.eye, false);
+    const eye = smooth(new SphereGeometry(0.058, 8, 6), PALETTE.eye, false);
     eye.position.set(0.345, 0.03, 0.165 * s);
     head.add(eye);
     eyes.push(eye);
@@ -147,8 +164,8 @@ function buildPanda() {
     const ear = new Group();
     ear.position.set(-0.06, 0.32, 0.25 * s);
     ear.rotation.x = -0.45 * s;
-    const outer = mesh(new ConeGeometry(0.16, 0.26, 4), PALETTE.white);
-    const inner = mesh(new ConeGeometry(0.11, 0.2, 4), PALETTE.dark, false);
+    const outer = smooth(new ConeGeometry(0.14, 0.26, 16), PALETTE.white);
+    const inner = smooth(new ConeGeometry(0.095, 0.2, 16), PALETTE.dark, false);
     inner.position.set(0.045, -0.02, 0);
     ear.add(outer, inner);
     head.add(ear);
@@ -157,18 +174,18 @@ function buildPanda() {
   // Legs, pivoting at the hip/shoulder
   const legs: Group[] = [];
   for (const [x, z] of [
-    [0.42, 0.22],
-    [0.42, -0.22],
-    [-0.42, 0.22],
-    [-0.42, -0.22],
+    [0.44, 0.17],
+    [0.44, -0.17],
+    [-0.44, 0.17],
+    [-0.44, -0.17],
   ]) {
     const pivot = new Group();
     pivot.position.set(x, 0.64, z);
-    const geo = new CylinderGeometry(0.12, 0.1, 0.62, 6);
+    const geo = new CylinderGeometry(0.075, 0.062, 0.62, 12);
     geo.translate(0, -0.31, 0);
-    const leg = mesh(geo, PALETTE.dark);
-    const paw = mesh(new IcosahedronGeometry(0.1, 0), PALETTE.dark);
-    paw.scale.set(1.3, 0.6, 1);
+    const leg = smooth(geo, PALETTE.dark);
+    const paw = smooth(new SphereGeometry(0.1, 24, 16), PALETTE.dark);
+    paw.scale.set(0.95, 0.45, 0.75);
     paw.position.set(0.04, -0.6, 0);
     pivot.add(leg, paw);
     body.add(pivot);
@@ -177,14 +194,14 @@ function buildPanda() {
 
   // Tail: a chain of chunky rings that curls up and sways
   const tail: Mesh[] = [];
-  const tailCount = 8;
+  const tailCount = 11;
   for (let i = 0; i < tailCount; i++) {
-    const r = 0.19 + Math.sin((i / (tailCount - 1)) * Math.PI) * 0.08 - i * 0.01;
-    const seg = mesh(new IcosahedronGeometry(r, 1), i % 2 ? PALETTE.tailRing : PALETTE.furLight);
+    const r = 0.15 + Math.sin((i / (tailCount - 1)) * Math.PI) * 0.06 - i * 0.006;
+    const seg = smooth(new SphereGeometry(r, 24, 16), Math.floor(i / 2) % 2 ? PALETTE.tailRing : PALETTE.furLight);
     body.add(seg);
     tail.push(seg);
   }
-  tail[tailCount - 1].material = mat(PALETTE.dark);
+  tail[tailCount - 1].material = smoothMat(PALETTE.dark);
 
   root.traverse((o) => ((o as Mesh).isMesh ? ((o as Mesh).castShadow = true) : null));
 
@@ -196,13 +213,13 @@ function buildPanda() {
 function buildTree(rand: () => number) {
   const g = new Group();
   const h = 1.2 + rand() * 0.8;
-  const trunk = mesh(new CylinderGeometry(0.12, 0.2, h, 5), PALETTE.trunk);
+  const trunk = smooth(new CylinderGeometry(0.1, 0.16, h, 10), PALETTE.trunk);
   trunk.position.y = h / 2;
   g.add(trunk);
   const blobs = 2 + Math.floor(rand() * 2);
   for (let i = 0; i < blobs; i++) {
     const r = 0.7 - i * 0.12 + rand() * 0.2;
-    const leaf = mesh(new IcosahedronGeometry(r, 0), PALETTE.leaf[Math.floor(rand() * 3)]);
+    const leaf = smooth(new IcosahedronGeometry(r, 3), PALETTE.leaf[Math.floor(rand() * 3)]);
     leaf.position.set((rand() - 0.5) * 0.5, h + i * 0.55, (rand() - 0.5) * 0.4);
     leaf.rotation.set(rand() * 3, rand() * 3, 0);
     g.add(leaf);
@@ -238,7 +255,7 @@ function buildBamboo(rand: () => number) {
 }
 
 function buildRock(rand: () => number) {
-  const r = mesh(new DodecahedronGeometry(0.25 + rand() * 0.35, 0), PALETTE.rock);
+  const r = mesh(new DodecahedronGeometry(0.2 + rand() * 0.28, 1), PALETTE.rock);
   r.scale.y = 0.6 + rand() * 0.3;
   r.rotation.set(rand(), rand() * 3, rand());
   return r;
@@ -318,10 +335,11 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   darkQuery.addEventListener("change", applyTheme);
 
   // World layout along x
-  const START_X = -4;
-  const signXs = signs.map((_, i) => 4 + i * 7);
-  const MIN_X = -9;
-  const MAX_X = signXs[signXs.length - 1] + 5;
+  // Each section is a "spot" the panda hops between; its sign stands just behind.
+  const GAP = 5.5;
+  const spotXs = signs.map((_, i) => i * GAP);
+  const MIN_X = -5;
+  const MAX_X = spotXs[spotXs.length - 1] + 5;
   const islandW = MAX_X - MIN_X + 4;
   const islandCx = (MIN_X + MAX_X) / 2;
 
@@ -361,7 +379,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
 
   const signGroups = signs.map((s, i) => {
     const g = buildSign(s.label, darkQuery.matches);
-    g.position.set(signXs[i], 0, -1.5);
+    g.position.set(spotXs[i] + 1.3, 0, -1.4);
     scene.add(g);
     return g;
   });
@@ -370,29 +388,47 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   scene.add(panda.root);
 
   /* ---- State & input ---- */
+  const HOP_TIME = 0.55; // seconds in the air between spots
+  const CROUCH = 0.09; // wind-up before take-off
   const state = {
-    x: reduceMotion ? START_X : START_X - 5,
-    vx: 0,
+    spot: 0,
+    x: reduceMotion ? spotXs[0] : MIN_X - 1,
     y: 0,
-    vy: 0,
     facing: 1,
     yaw: 0,
-    phase: 0,
     squash: 0,
-    introUntil: reduceMotion ? 0 : 1.6,
     nextBlink: 2,
     blinkUntil: 0,
-    nearSign: -1,
+    hop: null as null | { from: number; to: number; t: number; height: number },
+    queued: 0,
+    shownPrompt: -2,
   };
 
-  const keys = { left: false, right: false };
-  let pointerDir = 0;
   let hovering = false;
   let inView = true;
 
-  const jump = () => {
-    if (state.y <= 0.001) state.vy = 5.2;
-  };
+  function hopTo(x: number, height = 1.4) {
+    state.facing = x === state.x ? state.facing : Math.sign(x - state.x);
+    state.hop = { from: state.x, to: x, t: -CROUCH, height };
+  }
+
+  function step(dir: number) {
+    if (state.hop) {
+      state.queued = dir; // remember one press made mid-hop
+      return;
+    }
+    const next = Math.max(0, Math.min(spotXs.length - 1, state.spot + dir));
+    if (next === state.spot) {
+      hopTo(state.x, 0.5); // bump at the ends
+      state.facing = dir;
+      return;
+    }
+    state.spot = next;
+    hopTo(spotXs[next], 1.1 + Math.abs(spotXs[next] - state.x) * 0.06);
+  }
+
+  // Intro: hop in from the left to the first sign
+  if (!reduceMotion) setTimeout(() => hopTo(spotXs[0], 1.3), 350);
 
   const openSign = (i: number) => {
     const target = document.querySelector(signs[i].href);
@@ -404,56 +440,34 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
   };
 
-  const onKey = (e: KeyboardEvent, down: boolean) => {
-    if (!inView || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+  const keydown = (e: KeyboardEvent) => {
+    if (!inView || typing(e) || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     const k = e.key.toLowerCase();
-    if (k === "arrowleft" || k === "a") keys.left = down;
-    else if (k === "arrowright" || k === "d") keys.right = down;
-    else if (down && (k === " " || k === "arrowup" || k === "w")) {
-      // Only take over space / up when the person is interacting with the scene,
-      // so normal page scrolling keeps working.
-      if (!hovering && document.activeElement !== container) return;
+    if (k === "arrowleft" || k === "a") step(-1);
+    else if (k === "arrowright" || k === "d") step(1);
+    else if (k === "enter" && (hovering || document.activeElement === container)) {
       e.preventDefault();
-      jump();
-      return;
-    } else if (down && k === "enter" && state.nearSign >= 0 && (hovering || document.activeElement === container)) {
-      openSign(state.nearSign);
-      return;
-    } else return;
-    if (down) state.introUntil = 0;
+      openSign(state.spot);
+    }
   };
-  const keydown = (e: KeyboardEvent) => onKey(e, true);
-  const keyup = (e: KeyboardEvent) => onKey(e, false);
   addEventListener("keydown", keydown);
-  addEventListener("keyup", keyup);
-  addEventListener("blur", () => (keys.left = keys.right = false));
 
   const canvas = renderer.domElement;
   const screenPos = new Vector3();
   canvas.addEventListener("pointerenter", () => (hovering = true));
-  canvas.addEventListener("pointerleave", () => {
-    hovering = false;
-    pointerDir = 0;
-  });
-  canvas.addEventListener("pointerdown", (e) => {
-    state.introUntil = 0;
+  canvas.addEventListener("pointerleave", () => (hovering = false));
+  canvas.addEventListener("click", (e) => {
     const rect = canvas.getBoundingClientRect();
     screenPos.set(state.x, 0.9, 0).project(camera);
     const px = ((screenPos.x + 1) / 2) * rect.width;
     const dx = e.clientX - rect.left - px;
     if (Math.abs(dx) < Math.max(40, rect.width * 0.06)) {
-      jump();
-    } else {
-      pointerDir = Math.sign(dx);
-      canvas.setPointerCapture(e.pointerId);
-    }
+      if (!state.hop) hopTo(state.x, 0.8); // a happy hop on the spot
+    } else step(Math.sign(dx));
   });
-  const stopPointer = () => (pointerDir = 0);
-  canvas.addEventListener("pointerup", stopPointer);
-  canvas.addEventListener("pointercancel", stopPointer);
 
   const promptBtn = prompt.querySelector("button");
-  promptBtn?.addEventListener("click", () => state.nearSign >= 0 && openSign(state.nearSign));
+  promptBtn?.addEventListener("click", () => openSign(state.spot));
 
   /* ---- Layout ---- */
   const resize = () => {
@@ -461,7 +475,6 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     const h = container.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // Pull the camera back on narrow screens so the panda and a sign still fit.
     camera.userData.dist = w < 640 ? 13 : 10;
     camera.updateProjectionMatrix();
   };
@@ -473,19 +486,17 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   let last = performance.now();
   let time = 0;
   let raf = 0;
-  const camX = { v: state.x };
+  const camX = { v: reduceMotion ? spotXs[0] : spotXs[0] - 1 };
 
   function setPrompt(i: number) {
-    if (i === state.nearSign) return;
-    state.nearSign = i;
-    if (i < 0) {
-      prompt.hidden = true;
-    } else {
-      prompt.hidden = false;
-      const label = prompt.querySelector("[data-label]");
-      if (label) label.textContent = signs[i].label;
-    }
+    if (i === state.shownPrompt) return;
+    state.shownPrompt = i;
+    prompt.hidden = i < 0;
+    const label = prompt.querySelector("[data-label]");
+    if (label && i >= 0) label.textContent = signs[i].label;
   }
+
+  const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
   function tick(now: number) {
     raf = requestAnimationFrame(tick);
@@ -493,52 +504,58 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     last = now;
     time += dt;
 
-    // Input → target speed
-    let dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || pointerDir;
-    if (time < state.introUntil) dir = state.x < START_X ? 1 : 0;
-    const speed = 3.4;
-    state.vx += (dir * speed - state.vx) * Math.min(1, dt * 8);
-    state.x = Math.max(MIN_X, Math.min(MAX_X, state.x + state.vx * dt));
-    if (dir !== 0) state.facing = dir;
-
-    // Jump
-    state.vy -= 16 * dt;
-    state.y += state.vy * dt;
-    if (state.y <= 0) {
-      if (state.vy < -3) state.squash = 1;
-      state.y = 0;
-      state.vy = 0;
-    }
-    state.squash = Math.max(0, state.squash - dt * 5);
-
-    // Facing: walking shows the profile, standing still turns a little toward camera
-    const moving = Math.abs(state.vx) > 0.3;
-    const turnIn = moving ? 0 : 0.45;
-    const targetYaw = state.facing > 0 ? -turnIn : -Math.PI + turnIn;
-    state.yaw += (targetYaw - state.yaw) * Math.min(1, dt * 7);
-
     const { root, body, head, legs, tail, eyes } = panda;
+    let air = 0; // 0 on the ground, up to 1 mid-flight
+    let rising = 0;
+
+    const hop = state.hop;
+    if (hop) {
+      hop.t += dt;
+      if (hop.t < 0) {
+        state.squash = 0.7 * (1 + hop.t / CROUCH); // crouch before take-off
+      } else {
+        const p = Math.min(1, hop.t / HOP_TIME);
+        state.x = hop.from + (hop.to - hop.from) * ease(p);
+        state.y = Math.sin(Math.PI * p) * hop.height;
+        air = Math.sin(Math.PI * p);
+        rising = Math.cos(Math.PI * p); // +1 going up, -1 coming down
+        if (p >= 1) {
+          state.x = hop.to;
+          state.y = 0;
+          state.hop = null;
+          state.squash = 1; // land
+          if (state.queued) {
+            const q = state.queued;
+            state.queued = 0;
+            setTimeout(() => step(q), 70);
+          }
+        }
+      }
+    }
+    if (!state.hop || state.hop.t >= 0) state.squash = Math.max(0, state.squash - dt * 6);
+
+    // Facing: profile while hopping, turned toward the camera when resting
+    const turnIn = state.hop ? 0 : 0.5;
+    const targetYaw = state.facing > 0 ? -turnIn : -Math.PI + turnIn;
+    state.yaw += (targetYaw - state.yaw) * Math.min(1, dt * 9);
+
     root.position.set(state.x, state.y, 0);
     root.rotation.y = state.yaw;
 
-    // Walk cycle
-    state.phase += Math.abs(state.vx) * dt * 3.2;
-    const amp = Math.min(1, Math.abs(state.vx) / speed);
-    const swing = Math.sin(state.phase) * 0.75 * amp;
-    const air = state.y > 0.01;
-    legs[0].rotation.z = air ? -0.6 : swing;
-    legs[3].rotation.z = air ? 0.6 : swing;
-    legs[1].rotation.z = air ? -0.6 : -swing;
-    legs[2].rotation.z = air ? 0.6 : -swing;
-    const breathe = Math.sin(time * 2.2) * 0.012;
-    body.position.y = Math.abs(Math.cos(state.phase)) * 0.07 * amp + breathe;
-    const sq = state.squash * 0.18;
-    body.scale.set(1 + sq, 1 - sq, 1 + sq);
-    body.rotation.z = air ? Math.max(-0.3, Math.min(0.3, state.vy * 0.05)) : 0;
+    // Pose: legs stretch back on take-off, reach forward to land
+    const crouching = state.hop && state.hop.t < 0;
+    const reach = air > 0 ? rising * 0.9 : 0;
+    legs[0].rotation.z = legs[1].rotation.z = crouching ? 0.35 : -reach * 0.8 + (air ? 0.3 : 0);
+    legs[2].rotation.z = legs[3].rotation.z = crouching ? -0.35 : reach * 0.9 - (air ? 0.2 : 0);
+    body.rotation.z = air > 0 ? rising * 0.28 : 0;
 
-    // Head: gentle bob, looks at the camera when idle
-    head.rotation.z = Math.sin(state.phase * 2) * 0.04 * amp;
-    head.rotation.y += ((moving ? 0 : -0.35) - head.rotation.y) * Math.min(1, dt * 5);
+    const breathe = Math.sin(time * 2.2) * 0.01;
+    const sq = state.squash * 0.2;
+    body.scale.set(1 + sq * 0.8 - air * 0.06, 1 - sq + air * 0.08, 1 + sq * 0.5);
+    body.position.y = breathe - sq * 0.12;
+
+    head.rotation.y += ((state.hop ? 0 : -0.35) - head.rotation.y) * Math.min(1, dt * 6);
+    head.rotation.z = air > 0 ? -rising * 0.15 : Math.sin(time * 1.3) * 0.03;
 
     // Blink
     if (time > state.nextBlink) {
@@ -547,36 +564,35 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     }
     for (const e of eyes) e.scale.y = time < state.blinkUntil ? 0.15 : 1;
 
-    // Tail curl + sway
+    // Tail: streams out behind in the air, curls and sways at rest
     let tx = -0.6;
-    let ty = 0.86;
-    let a = -0.2 + amp * 0.1;
+    let ty = 0.84;
+    let a = -0.25 - rising * 0.35 * air;
     const sway = reduceMotion ? 0 : 1;
     for (let i = 0; i < tail.length; i++) {
       const seg = tail[i];
-      seg.position.set(tx, ty, Math.sin(time * 2.4 - i * 0.55) * 0.05 * i * sway);
-      const step = 0.21 - i * 0.008;
-      a += 0.09 + Math.sin(time * 3 - i * 0.6) * 0.05 * sway;
-      tx -= Math.cos(a) * step;
-      ty += Math.sin(a) * step * 0.85;
+      seg.position.set(tx, ty, Math.sin(time * 2.4 - i * 0.5) * 0.035 * i * sway * (1 - air));
+      const stepLen = 0.15 - i * 0.004;
+      a += (0.07 + Math.sin(time * 3 - i * 0.5) * 0.04 * sway) * (1 - air * 0.6);
+      tx -= Math.cos(a) * stepLen;
+      ty += Math.sin(a) * stepLen * 0.85;
     }
 
-    // Camera follows on x only (the 2.5D look: one plane of motion, 3D everywhere)
+    // Camera glides after the panda on x only
     const dist = camera.userData.dist as number;
-    camX.v += (Math.max(MIN_X + 3, Math.min(MAX_X - 3, state.x)) - camX.v) * Math.min(1, dt * 3);
+    const focus = Math.max(MIN_X + 3, Math.min(MAX_X - 3, state.x + 0.6));
+    camX.v += (focus - camX.v) * Math.min(1, dt * 4);
     camera.position.set(camX.v + 1.2, 2.9 + dist * 0.12, dist);
     camera.lookAt(camX.v, 0.95, 0);
-
     sun.position.set(camX.v - 5, 10, 7);
     sun.target.position.set(camX.v, 0, 0);
 
-    // Sign proximity
-    let near = -1;
-    signXs.forEach((sx, i) => {
-      if (Math.abs(state.x - sx) < 1.6) near = i;
-      signGroups[i].rotation.y = near === i ? Math.sin(time * 6) * 0.03 : 0;
+    // The sign of the current spot wiggles and its button shows while resting
+    const resting = !state.hop && Math.abs(state.x - spotXs[state.spot]) < 0.01;
+    signGroups.forEach((g, i) => {
+      g.rotation.z = resting && i === state.spot ? Math.sin(time * 5) * 0.015 : 0;
     });
-    setPrompt(near);
+    setPrompt(resting ? state.spot : -1);
 
     renderer.render(scene, camera);
   }
@@ -589,7 +605,6 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     } else if (!inView && raf) {
       cancelAnimationFrame(raf);
       raf = 0;
-      keys.left = keys.right = false;
     }
   }, { threshold: 0.15 });
   io.observe(container);
@@ -600,7 +615,6 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     io.disconnect();
     ro.disconnect();
     removeEventListener("keydown", keydown);
-    removeEventListener("keyup", keyup);
     renderer.dispose();
   };
 }

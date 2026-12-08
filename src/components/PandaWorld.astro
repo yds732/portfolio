@@ -14,15 +14,15 @@ const signs = [
   class="panda-world"
   tabindex="0"
   role="group"
-  aria-label="Playful 3D scene: a red panda you can walk to signposts for each section"
+  aria-label="Playful 3D scene: a red panda that hops between signposts for each section"
   data-signs={JSON.stringify(signs)}
 >
   <div class="pw-prompt" hidden>
-    <button type="button">Go to <span data-label></span> <kbd class="pw-key">↵</kbd></button>
+    <button type="button">Go to&nbsp;<span data-label></span> <kbd class="pw-key">↵</kbd></button>
   </div>
   <p class="pw-hint">
-    <span class="pw-desktop"><kbd>←</kbd> <kbd>→</kbd> to walk · <kbd>space</kbd> to jump</span>
-    <span class="pw-touch">Hold a side to walk · tap to jump</span>
+    <span class="pw-desktop"><kbd>←</kbd> <kbd>→</kbd> to hop between sections</span>
+    <span class="pw-touch">Tap left or right to hop</span>
   </p>
 </div>
 
