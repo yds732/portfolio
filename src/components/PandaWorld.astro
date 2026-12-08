@@ -104,7 +104,7 @@ const signs = [
   .pw-hint {
     position: absolute;
     left: 50%;
-    bottom: 14px;
+    bottom: calc(14px + var(--sheet-overlap, 0px)); /* clear the content sheet's edge */
     transform: translateX(-50%);
     margin: 0;
     font-family: var(--mono);
@@ -136,7 +136,7 @@ const signs = [
 
   .pw-prompt {
     position: absolute;
-    bottom: 58px;
+    bottom: calc(58px + var(--sheet-overlap, 0px));
     left: 50%;
     transform: translateX(-50%);
     z-index: 1;

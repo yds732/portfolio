@@ -829,6 +829,128 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     if (label && i >= 0) label.textContent = signs[i].label;
   }
 
+  /* ---- Gaze: watch the cursor, get distracted now and then ---- */
+  const GAZE_Z = 1.5; // the cursor is "out here", in front of the panda
+  const MAX_YAW = 1.1;
+  const MAX_PITCH = 0.5;
+  const NEUTRAL_YAW = -0.3;
+  const between = (a: number, b: number) => a + Math.random() * (b - a);
+  const gaze = {
+    clientX: 0,
+    clientY: 0,
+    known: false, // we have a pointer position
+    inWindow: false,
+    touch: false,
+    lastMove: -Infinity, // sim time of the last pointer activity
+    mode: "track" as "track" | "glance",
+    until: between(4, 9), // when the current mode/glance ends
+    glancesLeft: 0,
+    glanceYaw: 0,
+    glancePitch: 0,
+    yaw: 0, // smoothed head angles
+    pitch: 0,
+    flipAt: 0, // when a pending body turn toward the cursor fires
+  };
+
+  const onPointer = (e: PointerEvent) => {
+    gaze.clientX = e.clientX;
+    gaze.clientY = e.clientY;
+    gaze.known = gaze.inWindow = true;
+    gaze.touch = e.pointerType === "touch";
+    gaze.lastMove = time;
+  };
+  const onMouseOut = (e: MouseEvent) => {
+    if (!e.relatedTarget) gaze.inWindow = false;
+  };
+  const onBlur = () => (gaze.inWindow = false);
+  addEventListener("pointermove", onPointer, { passive: true });
+  addEventListener("pointerdown", onPointer, { passive: true });
+  document.addEventListener("mouseout", onMouseOut);
+  addEventListener("blur", onBlur);
+
+  // Pick something random to look at: a bird up high, the ground, or off to a side
+  function pickGlance() {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const r = Math.random();
+    if (r < 0.4) [gaze.glanceYaw, gaze.glancePitch] = [side * between(0.4, 1), between(0.3, 0.48)];
+    else if (r < 0.7) [gaze.glanceYaw, gaze.glancePitch] = [between(-0.5, 0.3), between(-0.45, -0.3)];
+    else [gaze.glanceYaw, gaze.glancePitch] = [side * between(0.8, MAX_YAW), between(-0.05, 0.15)];
+    gaze.until = time + between(0.5, 1.1);
+    if (Math.random() < 0.6) state.nextBlink = Math.min(state.nextBlink, time + 0.06);
+  }
+
+  const ndc = new Vector3();
+  const rayDir = new Vector3();
+  const lookAt = new Vector3();
+  // Head angles (in the body's frame) that point the nose at the cursor; also returns its world x
+  function cursorAngles(body: Group, head: Group) {
+    const rect = canvas.getBoundingClientRect();
+    ndc
+      .set(((gaze.clientX - rect.left) / rect.width) * 2 - 1, -((gaze.clientY - rect.top) / rect.height) * 2 + 1, 0.5)
+      .unproject(camera);
+    rayDir.copy(ndc).sub(camera.position);
+    lookAt.copy(camera.position).addScaledVector(rayDir, (GAZE_Z - camera.position.z) / rayDir.z);
+    const worldX = lookAt.x;
+    body.updateWorldMatrix(true, false);
+    body.worldToLocal(lookAt).sub(head.position);
+    return {
+      yaw: Math.atan2(-lookAt.z, lookAt.x),
+      pitch: Math.atan2(lookAt.y, Math.hypot(lookAt.x, lookAt.z)),
+      worldX,
+    };
+  }
+
+  function updateGaze(dt: number, body: Group, head: Group, air: number, rising: number) {
+    // Touch: follow the last tap for a few seconds. Mouse: go idle after ~6 s without movement.
+    const active = gaze.known && gaze.inWindow && time - gaze.lastMove < (gaze.touch ? 3.5 : 6);
+
+    if (!reduceMotion && time > gaze.until) {
+      if (gaze.mode === "track") {
+        gaze.mode = "glance";
+        gaze.glancesLeft = Math.random() < 0.35 ? 2 : 1;
+        pickGlance();
+      } else if (--gaze.glancesLeft > 0) pickGlance();
+      else {
+        gaze.mode = "track";
+        // Idle (no cursor): look around much more often
+        gaze.until = time + (active ? between(4, 9) : between(1.2, 3));
+        if (active) state.nextBlink = Math.min(state.nextBlink, time + 0.1);
+      }
+    }
+
+    let yaw = NEUTRAL_YAW;
+    let pitch = 0;
+    if (state.hop) {
+      // Mid-hop: eyes forward along the hop
+      yaw = 0;
+      pitch = air > 0 ? -rising * 0.15 : 0;
+    } else if (gaze.mode === "glance") {
+      yaw = gaze.glanceYaw;
+      pitch = gaze.glancePitch;
+    } else if (active) {
+      const c = cursorAngles(body, head);
+      yaw = c.yaw;
+      pitch = c.pitch;
+      // Cursor well behind the panda while it rests: turn round to face it (after a beat)
+      const behind = (c.worldX - state.x) * state.facing < -1.5;
+      if (!behind) gaze.flipAt = 0;
+      else if (!gaze.flipAt) gaze.flipAt = time + 0.35;
+      else if (time > gaze.flipAt) {
+        state.facing = -state.facing;
+        gaze.flipAt = 0;
+      }
+    }
+    yaw = Math.max(-MAX_YAW, Math.min(MAX_YAW, yaw));
+    pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch));
+
+    // Critically-damped-ish easing; quicker when snapping to a glance or hopping
+    const k = 1 - Math.exp(-dt * (state.hop ? 12 : gaze.mode === "glance" ? 11 : 8));
+    gaze.yaw += (yaw - gaze.yaw) * k;
+    gaze.pitch += (pitch - gaze.pitch) * k;
+    head.rotation.y = gaze.yaw;
+    head.rotation.z = gaze.pitch + (state.hop ? 0 : Math.sin(time * 1.3) * 0.03);
+  }
+
   const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
   function tick(now: number) {
@@ -890,8 +1012,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     body.scale.set(1 + sq * 0.7 - air * 0.05, 1 - sq + air * 0.07, 1 + sq * 0.4);
     body.position.y = Math.sin(time * 2.2) * 0.01 - sq * 0.1;
 
-    head.rotation.y += ((state.hop ? 0 : -0.3) - head.rotation.y) * Math.min(1, dt * 6);
-    head.rotation.z = air > 0 ? -rising * 0.15 : Math.sin(time * 1.3) * 0.03;
+    updateGaze(dt, body, head, air, rising);
 
     if (time > state.nextBlink) {
       state.blinkUntil = time + 0.12;
@@ -968,6 +1089,10 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     io.disconnect();
     ro.disconnect();
     removeEventListener("keydown", keydown);
+    removeEventListener("pointermove", onPointer);
+    removeEventListener("pointerdown", onPointer);
+    document.removeEventListener("mouseout", onMouseOut);
+    removeEventListener("blur", onBlur);
     renderer.dispose();
   };
 }

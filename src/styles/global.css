@@ -81,6 +81,20 @@ a { color: inherit; }
 
 /* Sections */
 section { padding: 72px 0; border-top: 1px solid var(--line); }
+
+/* Content sheet that slides over the hero; its top edge is a soft SVG
+   membrane bulged by src/scripts/squish-scroll.ts. */
+:root { --sheet-overlap: 24px; } /* keep in sync with OVERLAP in squish-scroll.ts */
+.sheet { position: relative; z-index: 2; background: var(--bg); }
+.sheet > section:first-of-type { border-top: 0; }
+.sheet-edge {
+  position: absolute; left: 0; bottom: 100%;
+  width: 100%; height: 80px; /* = viewBox height, so 1 unit = 1px vertically */
+  display: block; overflow: visible; pointer-events: none;
+  fill: var(--bg);
+}
+.sheet, body > footer { will-change: transform; }
+.panda-world { transform-origin: 50% 100%; }
 .section-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 36px; }
 .section-head .num { font-family: var(--mono); font-size: 13px; color: var(--accent); }
 .section-head h2 { font-size: 30px; letter-spacing: -0.02em; margin: 0; }

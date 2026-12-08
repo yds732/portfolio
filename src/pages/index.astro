@@ -46,6 +46,13 @@ const title = `${site.name} · Engineering portfolio`;
         </div>
       </PandaWorld>
 
+      <!-- Content "sheet" that slides over the hero. Its top edge is a soft
+           membrane (SVG) that src/scripts/squish-scroll.ts bulges on scroll. -->
+      <div class="sheet">
+        <svg class="sheet-edge" viewBox="0 0 1000 80" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path d="M0,80 L0,56 L1000,56 L1000,80 Z" />
+        </svg>
+
       <section id="about">
         <div class="wrap">
           <div class="section-head"><span class="num">01</span><h2>About</h2></div>
@@ -151,10 +158,15 @@ const title = `${site.name} · Engineering portfolio`;
           </div>
         </div>
       </section>
+      </div>
     </main>
 
     <footer>
       <div class="wrap"><span>© {year} {site.name}</span><span>Built with Astro, hosted on Vercel</span></div>
     </footer>
+    <script>
+      import { initSquishScroll } from "../scripts/squish-scroll";
+      initSquishScroll();
+    </script>
   </body>
 </html>
