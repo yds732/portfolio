@@ -34,17 +34,17 @@ const title = `${site.name} · Engineering portfolio`;
     </header>
 
     <main id="top">
-      <div class="wrap hero">
-        <p class="eyebrow">{site.tagline}</p>
-        <h1>{site.name}</h1>
-        <p class="lede">{site.intro}</p>
-        <div class="actions">
-          <a class="btn primary" href="#projects">See my projects</a>
-          <a class="btn" href={`mailto:${site.email}`}>Email me</a>
+      <PandaWorld>
+        <div class="hero">
+          <p class="eyebrow">{site.tagline}</p>
+          <h1>{site.name}</h1>
+          <p class="lede">{site.intro}</p>
+          <div class="actions">
+            <a class="btn primary" href="#projects">See my projects</a>
+            <a class="btn" href={`mailto:${site.email}`}>Email me</a>
+          </div>
         </div>
-      </div>
-
-      <PandaWorld />
+      </PandaWorld>
 
       <section id="about">
         <div class="wrap">

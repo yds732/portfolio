@@ -1,7 +1,9 @@
 ---
-// Interactive 2.5D strip: a low-poly red panda walking past signposts.
-// The scene code lives in src/scripts/panda-world.ts and loads after the page,
-// so the CV content is readable straight away even on slow connections.
+// The hero: an interactive voxel scene with your name in 3D and a red panda
+// that hops between sections. Whatever you put inside <PandaWorld> (tagline,
+// intro, buttons) is shown over the top of the scene. The scene code lives in
+// src/scripts/panda-world.ts and loads after the page, so the text is readable
+// straight away; if a device can't do 3D, the plain text hero shows instead.
 const signs = [
   { label: "About", href: "#about" },
   { label: "Projects", href: "#projects" },
@@ -17,11 +19,12 @@ const signs = [
   aria-label="Playful 3D scene: a red panda that hops between signposts for each section"
   data-signs={JSON.stringify(signs)}
 >
+  <div class="pw-overlay"><slot /></div>
   <div class="pw-prompt" hidden>
     <button type="button">Go to&nbsp;<span data-label></span> <kbd class="pw-key">↵</kbd></button>
   </div>
   <p class="pw-hint">
-    <span class="pw-desktop"><kbd>←</kbd> <kbd>→</kbd> to hop between sections</span>
+    <span class="pw-desktop"><kbd>←</kbd> <kbd>→</kbd> hop around</span>
     <span class="pw-touch">Tap left or right to hop</span>
   </p>
 </div>
@@ -42,7 +45,7 @@ const signs = [
         el.classList.add("ready");
       } catch (err) {
         console.warn("Panda scene disabled:", err);
-        el.remove();
+        el.classList.add("no-3d");
       }
     };
     if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 1200 });
@@ -53,8 +56,7 @@ const signs = [
 <style>
   .panda-world {
     position: relative;
-    height: clamp(280px, 38vw, 400px);
-    border-top: 1px solid var(--line);
+    height: clamp(620px, calc(100svh - 65px), 940px);
     background: var(--pw-bg, #a8cba0);
     overflow: hidden;
     outline: none;
@@ -71,6 +73,32 @@ const signs = [
     cursor: pointer;
   }
   .panda-world.ready :global(canvas) { opacity: 1; }
+  .panda-world :global(canvas) { position: absolute; inset: 0; }
+
+  .pw-overlay {
+    position: relative;
+    z-index: 1;
+    width: min(var(--max), 100% - 48px);
+    margin-inline: auto;
+    padding-top: clamp(28px, 6vh, 64px);
+    pointer-events: none;
+  }
+  .pw-overlay :global(a), .pw-overlay :global(button) { pointer-events: auto; }
+  /* soft wash behind the text so it stays readable over clouds and mountains */
+  .panda-world.ready .pw-overlay::before {
+    content: "";
+    position: absolute;
+    inset: -40px -120px -20px -160px;
+    background: radial-gradient(ellipse at 30% 45%, var(--pw-bg) 35%, transparent 72%);
+    opacity: 0.85;
+    z-index: -1;
+  }
+  /* The 3D letters are the visible name; keep the text for screen readers and search */
+  .panda-world.ready .pw-overlay :global(h1) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .panda-world.no-3d { height: auto; background: var(--bg); }
+  .panda-world.no-3d .pw-hint { display: none; }
   .panda-world:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 
   .pw-hint {
@@ -108,7 +136,7 @@ const signs = [
 
   .pw-prompt {
     position: absolute;
-    top: 18px;
+    bottom: 58px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 1;

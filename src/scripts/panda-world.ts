@@ -1,5 +1,5 @@
-// A small side-on 3D scene in a blocky voxel style: a red panda hops between
-// wooden pedestals, one per section of the page, each with a signpost.
+// The hero: a blocky voxel scene with your name as 3D letters. A red panda hops
+// between wooden pedestals, one per section, each with a floating pixel label.
 // Everything is built from boxes in code, so there are no model files.
 
 import {
@@ -24,6 +24,9 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { Font } from "three/examples/jsm/loaders/FontLoader.js";
+import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
+import nameFontData from "./name-font.json";
 
 export type Sign = { label: string; href: string };
 
@@ -223,23 +226,26 @@ function buildPedestal(h: number, rand: () => number) {
   return g;
 }
 
-function textTexture(label: string, lit: boolean) {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 160;
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = lit ? "#fbe7c0" : "#c9c6c1";
-  ctx.fillRect(0, 0, c.width, c.height);
-  ctx.fillStyle = lit ? "#3a2414" : "#6f6b66";
-  ctx.font = "800 72px Inter, ui-sans-serif, system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(label, c.width / 2, c.height / 2 + 4);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
+// 5x7 pixel glyphs for the floating section labels
+const PIXEL_FONT: Record<string, string[]> = {
+  A: [" ### ", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"],
+  B: ["#### ", "#   #", "#   #", "#### ", "#   #", "#   #", "#### "],
+  C: [" ####", "#    ", "#    ", "#    ", "#    ", "#    ", " ####"],
+  E: ["#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#####"],
+  I: ["#####", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "#####"],
+  J: ["  ###", "   # ", "   # ", "   # ", "   # ", "#  # ", " ##  "],
+  N: ["#   #", "##  #", "# # #", "#  ##", "#   #", "#   #", "#   #"],
+  O: [" ### ", "#   #", "#   #", "#   #", "#   #", "#   #", " ### "],
+  P: ["#### ", "#   #", "#   #", "#### ", "#    ", "#    ", "#    "],
+  R: ["#### ", "#   #", "#   #", "#### ", "# #  ", "#  # ", "#   #"],
+  S: [" ####", "#    ", "#    ", " ### ", "    #", "    #", "#### "],
+  T: ["#####", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "  #  "],
+  U: ["#   #", "#   #", "#   #", "#   #", "#   #", "#   #", " ### "],
+  X: ["#   #", "#   #", " # # ", "  #  ", " # # ", "#   #", "#   #"],
+  K: ["#   #", "#  # ", "# #  ", "##   ", "# #  ", "#  # ", "#   #"],
+  L: ["#    ", "#    ", "#    ", "#    ", "#    ", "#    ", "#####"],
+  " ": ["     ", "     ", "     ", "     ", "     ", "     ", "     "],
+};
 
 let glowTex: CanvasTexture | null = null;
 function glowTexture() {
@@ -249,7 +255,7 @@ function glowTexture() {
   const ctx = c.getContext("2d")!;
   const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
   g.addColorStop(0, "rgba(255,214,140,1)");
-  g.addColorStop(0.45, "rgba(255,190,100,0.45)");
+  g.addColorStop(0.45, "rgba(255,190,100,0.4)");
   g.addColorStop(1, "rgba(255,170,80,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
@@ -257,42 +263,126 @@ function glowTexture() {
   return glowTex;
 }
 
-const UNLIT_WOOD = new Color(0x8f8a84);
-const LIT_WOOD = new Color(C.signWood);
+const UNLIT_PIX = new Color(0x9b9792);
+const LIT_PIX = new Color(0xffc861);
 
-/** A board that floats, still, above a platform. Starts grey and unlit. */
-function buildSign(label: string) {
+/** Floating label made of little cubes, no board. Starts grey and unlit. */
+function buildPixelSign(label: string) {
   const g = new Group();
+  const P = 0.065; // one pixel
+  const text = label.toUpperCase();
+  const cells: [number, number][] = [];
+  let cx = 0;
+  for (const ch of text) {
+    const glyph = PIXEL_FONT[ch] ?? PIXEL_FONT[" "];
+    glyph.forEach((row, ry) => {
+      for (let rx = 0; rx < row.length; rx++) if (row[rx] === "#") cells.push([cx + rx, 6 - ry]);
+    });
+    cx += 6;
+  }
+  const widthPx = cx - 1;
+  const pixMat = new MeshLambertMaterial({ color: UNLIT_PIX.clone(), emissive: 0xffa53a, emissiveIntensity: 0 });
+  const pixels = new InstancedMesh(unitBox, pixMat, cells.length);
+  const m = new Matrix4();
+  cells.forEach(([x, y], i) => {
+    m.makeScale(P * 0.92, P * 0.92, P * 0.92).setPosition((x - widthPx / 2) * P, (y - 3) * P, 0);
+    pixels.setMatrixAt(i, m);
+  });
+  pixels.castShadow = true;
   const glow = new Mesh(
-    new PlaneGeometry(3.2, 1.6),
+    new PlaneGeometry(widthPx * P + 1.6, 1.4),
     new MeshBasicMaterial({ map: glowTexture(), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }),
   );
-  glow.position.z = -0.12;
-  const boardMat = new MeshLambertMaterial({ color: UNLIT_WOOD.clone(), emissive: 0xffa040, emissiveIntensity: 0 });
-  const board = new Mesh(unitBox, boardMat);
-  board.scale.set(1.5, 0.5, 0.12);
-  board.castShadow = true;
-  const unlitFace = new Mesh(new PlaneGeometry(1.38, 0.4), new MeshBasicMaterial({ map: textTexture(label, false) }));
-  const litFace = new Mesh(
-    new PlaneGeometry(1.38, 0.4),
-    new MeshBasicMaterial({ map: textTexture(label, true), transparent: true, opacity: 0 }),
-  );
-  unlitFace.position.z = 0.061;
-  litFace.position.z = 0.062;
-  g.add(glow, board, unlitFace, litFace);
+  glow.position.z = -0.1;
+  g.add(glow, pixels);
 
   let level = 0;
   return {
     group: g,
-    /** ease the sign toward lit (1) or unlit (0) */
     update(target: number, dt: number) {
-      level += (target - level) * Math.min(1, dt * (target > level ? 14 : 5));
-      boardMat.color.copy(UNLIT_WOOD).lerp(LIT_WOOD, level);
-      boardMat.emissiveIntensity = level * 0.35;
-      (litFace.material as MeshBasicMaterial).opacity = level;
-      (glow.material as MeshBasicMaterial).opacity = level * 0.9;
+      level += (target - level) * Math.min(1, dt * (target > level ? 16 : 5));
+      pixMat.color.copy(UNLIT_PIX).lerp(LIT_PIX, level);
+      pixMat.emissiveIntensity = level * 0.6;
+      (glow.material as MeshBasicMaterial).opacity = level * 0.85;
     },
   };
+}
+
+/* ---------------- Your name, as extruded 3D letters ---------------- */
+
+function buildName(dark: boolean) {
+  const font = new Font(nameFontData as never);
+  const front = new MeshLambertMaterial({ color: dark ? 0xfff1dc : 0xfff6ea });
+  const side = new MeshLambertMaterial({ color: C.furDeep });
+  const CONDENSE = 0.74; // Benguiat Condensed is narrow; squeeze the letters
+  const word = (t: string, size: number) => {
+    const geo = new TextGeometry(t, {
+      font,
+      size,
+      depth: 0.32,
+      curveSegments: 8,
+      bevelEnabled: true,
+      bevelThickness: 0.025,
+      bevelSize: 0.012,
+      bevelSegments: 2,
+    });
+    geo.scale(CONDENSE, 1, 1);
+    geo.computeBoundingBox();
+    const mesh = new Mesh(geo, [front, side]);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  };
+  const g = new Group();
+  const top = word("YIWEN", 1);
+  const bottom = word("DAPHNE", 1);
+  const capH = bottom.geometry.boundingBox!.max.y;
+  const gap = 0.16;
+  bottom.position.x = -bottom.geometry.boundingBox!.min.x;
+  top.position.set(-top.geometry.boundingBox!.min.x, capH + gap, 0);
+  const stackH = capH * 2 + gap;
+  const stackW = Math.max(top.geometry.boundingBox!.max.x - top.geometry.boundingBox!.min.x,
+    bottom.geometry.boundingBox!.max.x - bottom.geometry.boundingBox!.min.x);
+  // SHU is as tall as the two lines together
+  const probe = word("SHU", 1);
+  const shuSize = stackH / probe.geometry.boundingBox!.max.y;
+  const shu = word("SHU", shuSize);
+  shu.position.x = stackW + 0.38 - shu.geometry.boundingBox!.min.x;
+  g.add(top, bottom, shu);
+  const width = shu.position.x + shu.geometry.boundingBox!.max.x;
+  return { group: g, width, height: stackH };
+}
+
+/* ---------------- Far backdrop: voxel mountains and clouds ---------------- */
+
+function buildMountain(w: number, h: number, colors: number[], snow: boolean) {
+  const g = new Group();
+  const steps = Math.round(h / 0.9);
+  for (let i = 0; i < steps; i++) {
+    const t = i / steps;
+    const sw = w * (1 - t) + 0.8;
+    const top = i === steps - 1 || (snow && i >= steps - 2);
+    const m = new Mesh(unitBox, mat(top && snow ? 0xf3f5f0 : colors[i % colors.length]));
+    m.scale.set(sw, 0.92, sw * 0.6);
+    m.position.y = i * 0.9 + 0.46;
+    g.add(m);
+  }
+  return g;
+}
+
+const cloudMat = new MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.45, transparent: true, opacity: 0.85 });
+function buildCloud(rand: () => number) {
+  const g = new Group();
+  const n = 3 + Math.floor(rand() * 3);
+  for (let i = 0; i < n; i++) {
+    const w = 1 + rand() * 1.6;
+    const h = 0.45 + rand() * 0.4;
+    const m = new Mesh(unitBox, cloudMat);
+    m.scale.set(w, h, 0.8);
+    m.position.set(i * 0.9 - n * 0.45 + rand() * 0.3, h / 2 + (i % 2) * 0.25, rand() * 0.3);
+    g.add(m);
+  }
+  return g;
 }
 
 /* ---------------- Sound ---------------- */
@@ -338,7 +428,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 
   const renderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 640 ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.domElement.setAttribute("aria-hidden", "true");
@@ -361,7 +451,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     const dark = darkQuery.matches;
     const bg = new Color(dark ? 0x1d2a20 : 0xa8cba0);
     scene.background = bg;
-    scene.fog = new Fog(bg, 18, 36);
+    scene.fog = new Fog(bg, 24, 85);
     hemi.intensity = dark ? 1.0 : 1.7;
     sun.intensity = dark ? 1.4 : 2.4;
     container.style.setProperty("--pw-bg", `#${bg.getHexString()}`);
@@ -370,18 +460,21 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   darkQuery.addEventListener("change", applyTheme);
 
   // Layout: one pedestal ("spot") per section along x
+  // Spot 0 is "home", on the grass in front of your name; spots 1.. are the
+  // platforms, one per section.
   const GAP = 5.2;
-  const spotXs = signs.map((_, i) => i * GAP);
-  const heights = signs.map((_, i) => [0.7, 1.0, 0.8, 1.1][i % 4]);
-  const MIN_X = -5;
+  const FIRST = 7;
+  const spotXs = [0, ...signs.map((_, i) => FIRST + i * GAP)];
+  const heights = [0, ...signs.map((_, i) => [0.7, 1.0, 0.8, 1.1][i % 4])];
+  const MIN_X = -7;
   const MAX_X = spotXs[spotXs.length - 1] + 5;
   const rand = rng(11);
 
   // Ground: voxel tiles with slight height and colour variation
   const x0 = Math.floor(MIN_X - 2);
   const x1 = Math.ceil(MAX_X + 2);
-  const z0 = -5;
-  const z1 = 2;
+  const z0 = -6;
+  const z1 = 7;
   const tiles = (x1 - x0) * (z1 - z0 + 1);
   const grassTiles = new InstancedMesh(unitBox, new MeshLambertMaterial(), tiles);
   grassTiles.receiveShadow = true;
@@ -402,38 +495,72 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   scene.add(box(w, 0.5, z1 - z0 + 1, C.dirt, (x0 + x1) / 2, -0.55, (z0 + z1) / 2, false));
   scene.add(box(w, 0.5, z1 - z0 + 1, C.dirtDark, (x0 + x1) / 2, -1.05, (z0 + z1) / 2, false));
 
-  // Trees, bamboo and rocks behind; a few rocks in front
-  for (let x = MIN_X - 1; x < MAX_X + 1; x += 1.8 + rand() * 1.6) {
-    const pick = rand();
-    const back = -2.4 - rand() * 2.2;
-    if (pick < 0.45) {
-      const t = buildTree(rand);
-      t.position.set(Math.round(x * 2) / 2, 0, back);
-      scene.add(t);
-    } else if (pick < 0.85) {
-      const b = buildBamboo(rand);
-      b.position.set(x, 0, back + 0.5);
-      scene.add(b);
+  // Groves: trees and bamboo clumped together behind the path
+  const name = buildName(darkQuery.matches);
+  const NAME_Z = -2.4;
+  scene.add(name.group);
+  // Sized in resize(): as big as fits the screen width, up to 1.75 units tall
+  function fitName(visibleW: number) {
+    const sc = Math.min(1.75 / name.height, (visibleW * 0.86) / name.width);
+    name.group.scale.setScalar(sc);
+    name.group.position.set(-(name.width * sc) / 2, 0, NAME_Z);
+  }
+
+  const groves: { x: number; kind: "tree" | "bamboo"; n: number }[] = [];
+  for (let x = MIN_X - 2, k = 0; x < MAX_X + 2; k++) {
+    groves.push({ x, kind: k % 2 ? "bamboo" : "tree", n: 3 + Math.floor(rand() * 3) });
+    x += 4.2 + rand() * 2.5;
+  }
+  for (const gr of groves) {
+    for (let i = 0; i < gr.n; i++) {
+      const x = gr.x + (rand() - 0.5) * 2.2;
+      const z = -3.2 - rand() * 2.2;
+      const item = gr.kind === "tree" ? buildTree(rand) : buildBamboo(rand);
+      item.position.set(gr.kind === "tree" ? Math.round(x * 2) / 2 : x, 0, z);
+      if (gr.kind === "tree") item.scale.setScalar(0.85 + rand() * 0.35);
+      scene.add(item);
     }
-    if (rand() < 0.45 && spotXs.every((sx) => Math.abs(sx - x) > 1.6)) {
+  }
+  for (let x = MIN_X; x < MAX_X; x += 2.5 + rand() * 2) {
+    if (spotXs.every((sx) => Math.abs(sx - x) > 1.6) && rand() < 0.6) {
       const r = buildRock(rand);
-      r.position.set(x + rand(), 0, 1.3 + rand() * 0.5);
+      r.position.set(x, 0, 1.3 + rand() * 0.5);
       r.rotation.y = (rand() - 0.5) * 0.6;
       scene.add(r);
     }
   }
 
+  // Far backdrop
+  const far = new Group();
+  const mtnColors = darkQuery.matches ? [[0x3a5446, 0x344c40], [0x2f4339, 0x2a3c33]] : [[0x8fb3a0, 0x86aa97], [0xa6c4b6, 0x9dbcae]];
+  for (let x = MIN_X - 30, i = 0; x < MAX_X + 30; i++) {
+    const w = 9 + rand() * 8;
+    const layer = i % 2;
+    const mtn = buildMountain(w, 5 + rand() * 6 - layer * 1.5, mtnColors[layer], rand() < 0.6);
+    mtn.position.set(x, -0.5, -34 - layer * 10);
+    far.add(mtn);
+    x += w * 0.55;
+  }
+  const clouds: Group[] = [];
+  for (let i = 0; i < 9; i++) {
+    const c = buildCloud(rand);
+    c.position.set(MIN_X - 12 + i * ((MAX_X - MIN_X + 24) / 9) + rand() * 2, 7 + rand() * 4, -20 - rand() * 8);
+    far.add(c);
+    clouds.push(c);
+  }
+  scene.add(far);
+
   // Pedestals with signs
   const signBoards = signs.map((s, i) => {
-    const p = buildPedestal(heights[i], rand);
-    p.position.set(spotXs[i], 0, 0);
+    const p = buildPedestal(heights[i + 1], rand);
+    p.position.set(spotXs[i + 1], 0, 0);
     scene.add(p);
-    const sign = buildSign(s.label);
-    sign.group.position.set(spotXs[i], heights[i] + 1.25, -0.35);
+    const sign = buildPixelSign(s.label);
+    sign.group.position.set(spotXs[i + 1], heights[i + 1] + 1.2, -0.3);
     scene.add(sign.group);
     return sign;
   });
-  let litSpot = reduceMotion ? 0 : -1;
+  let litSpot = -1; // spot whose sign is lit (0 = home has none)
 
   const panda = buildPanda();
   const PANDA_SCALE = 0.4;
@@ -483,6 +610,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   if (!reduceMotion) setTimeout(() => hopTo(spotXs[0], heights[0], 1.4), 350);
 
   const openSign = (i: number) => {
+    if (i < 0) return;
     document.querySelector(signs[i].href)?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
   };
 
@@ -499,7 +627,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     else if (k === "arrowright" || k === "d") step(1);
     else if (k === "enter" && (hovering || document.activeElement === container)) {
       e.preventDefault();
-      openSign(state.spot);
+      openSign(state.spot - 1);
     }
   };
   addEventListener("keydown", keydown);
@@ -518,7 +646,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     } else step(Math.sign(dx));
   });
 
-  prompt.querySelector("button")?.addEventListener("click", () => openSign(state.spot));
+  prompt.querySelector("button")?.addEventListener("click", () => openSign(state.spot - 1));
 
   /* ---- Layout ---- */
   const resize = () => {
@@ -526,7 +654,12 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     const h = container.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.userData.dist = w < 640 ? 13 : 9.5;
+    const tanV = Math.tan((camera.fov * Math.PI) / 360);
+    camera.userData.dist = w < 640 ? 10 : 10.5;
+    fitName(2 * tanV * camera.aspect * (camera.userData.dist - NAME_Z));
+    // Leave the top part of the scene clear for the text overlay
+    const overlay = container.querySelector<HTMLElement>(".pw-overlay");
+    camera.userData.reserve = overlay ? Math.min(0.6, (overlay.offsetHeight + 24) / h) : 0;
     camera.updateProjectionMatrix();
   };
   const ro = new ResizeObserver(resize);
@@ -537,7 +670,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   let last = performance.now();
   let time = 0;
   let raf = 0;
-  const camX = { v: spotXs[0] };
+  const camX = { v: 0 };
 
   function setPrompt(i: number) {
     if (i === state.shownPrompt) return;
@@ -578,7 +711,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
           state.squash = 1;
           if (landedNew) {
             litSpot = state.spot;
-            ding();
+            if (state.spot > 0) ding();
           }
           if (state.queued) {
             const q = state.queued;
@@ -637,17 +770,28 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     }
 
     const dist = camera.userData.dist as number;
-    const focus = Math.max(MIN_X + 3, Math.min(MAX_X - 3, state.x));
+    const focus = Math.max(0, Math.min(MAX_X - 3, state.x));
     camX.v += (focus - camX.v) * Math.min(1, dt * 4);
     // Front-on: straight down the z axis, only slightly above the ground
-    camera.position.set(camX.v, 1.9, dist);
-    camera.lookAt(camX.v, 1.1, 0);
+    // Put the middle of the name/ground band in the middle of the space under the overlay
+    const reserve = camera.userData.reserve as number;
+    const D = dist - NAME_Z;
+    const halfH = D * Math.tan((camera.fov * Math.PI) / 360);
+    const lookY = 0.75 + reserve * halfH * 0.75;
+    camera.position.set(camX.v, 1.6 + reserve * halfH * 0.5, dist);
+    camera.lookAt(camX.v, lookY, NAME_Z);
     sun.position.set(camX.v - 5, 10, 7);
     sun.target.position.set(camX.v, 0, 0);
 
     const resting = !state.hop && Math.abs(state.x - spotXs[state.spot]) < 0.01;
-    signBoards.forEach((b, i) => b.update(i === litSpot && !state.hop ? 1 : 0, dt));
-    setPrompt(resting ? state.spot : -1);
+    signBoards.forEach((b, i) => b.update(i + 1 === litSpot && !state.hop ? 1 : 0, dt));
+    setPrompt(resting && state.spot > 0 ? state.spot - 1 : -1);
+
+    for (let i = 0; i < clouds.length; i++) {
+      const c = clouds[i];
+      c.position.x += dt * (0.15 + (i % 3) * 0.05) * (reduceMotion ? 0 : 1);
+      if (c.position.x > MAX_X + 14) c.position.x = MIN_X - 14;
+    }
 
     renderer.render(scene, camera);
   }
