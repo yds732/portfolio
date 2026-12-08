@@ -1,7 +1,8 @@
 ---
 import "../styles/global.css";
 import PandaWorld from "../components/PandaWorld.astro";
-import { site, about, projects, experience, leadership, education, skills, awards } from "../data/site";
+import Sections from "../components/Sections.astro";
+import { site } from "../data/site";
 
 const year = new Date().getFullYear();
 const title = `${site.name} · Engineering portfolio`;
@@ -17,6 +18,7 @@ const title = `${site.name} · Engineering portfolio`;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={site.tagline} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/archivo-black-latin.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <header class="nav">
@@ -53,111 +55,7 @@ const title = `${site.name} · Engineering portfolio`;
           <path d="M0,80 L0,56 L1000,56 L1000,80 Z" />
         </svg>
 
-      <section id="about">
-        <div class="wrap">
-          <div class="section-head"><span class="num">01</span><h2>About</h2></div>
-          <div class="about">
-            <div>{about.map((p) => <p>{p}</p>)}</div>
-            <ul class="facts">
-              <li><span>Based in</span><span>{site.location}</span></li>
-              <li><span>Studying</span><span>{education[0]?.role}</span></li>
-              {site.links.map((l) => (
-                <li><span>{l.label}</span><a href={l.url} target="_blank" rel="noopener">Profile ↗</a></li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section id="projects">
-        <div class="wrap">
-          <div class="section-head"><span class="num">02</span><h2>Selected projects</h2></div>
-          <div class="projects">
-            {projects.map((p, i) => {
-              const Tag = p.link ? "a" : "article";
-              return (
-                <Tag class={i === 0 ? "card featured" : "card"} href={p.link} target={p.link ? "_blank" : undefined} rel={p.link ? "noopener" : undefined}>
-                  <div class="media">
-                    {p.image ? <img src={p.image} alt={p.title} loading="lazy" /> : <div class="ph">image coming soon</div>}
-                  </div>
-                  <div class="body">
-                    <div class="top"><h3>{p.title}</h3><span class="year">{p.year}</span></div>
-                    <div class="context">{p.context}</div>
-                    <p>{p.summary}</p>
-                    <div class="tags">{p.tags.map((t) => <span class="tag">{t}</span>)}</div>
-                  </div>
-                </Tag>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section id="experience">
-        <div class="wrap">
-          <div class="section-head"><span class="num">03</span><h2>Experience &amp; education</h2></div>
-          <div class="cols">
-            <div>
-              <h3>Experience</h3>
-              {experience.map((e) => (
-                <div class="entry">
-                  <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
-                  <div class="org">{e.org}</div>
-                  <p>{e.detail}</p>
-                </div>
-              ))}
-            </div>
-            <div>
-              <h3>Education</h3>
-              {education.map((e) => (
-                <div class="entry">
-                  <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
-                  <div class="org">{e.org}</div>
-                  <p>{e.detail}</p>
-                </div>
-              ))}
-              <h3 style="margin-top: 36px">Leadership</h3>
-              {leadership.map((e) => (
-                <div class="entry">
-                  <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
-                  <div class="org">{e.org}</div>
-                  <p>{e.detail}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="skills">
-        <div class="wrap">
-          <div class="section-head"><span class="num">04</span><h2>Skills &amp; awards</h2></div>
-          <div class="cols">
-            <div class="skill-groups">
-              {skills.map((g) => (
-                <div class="skill-group">
-                  <h3>{g.group}</h3>
-                  <div class="skills">{g.items.map((s) => <span class="tag">{s}</span>)}</div>
-                </div>
-              ))}
-            </div>
-            <div>
-              <h3>Selected awards</h3>
-              <ul class="awards">{awards.map((a) => <li>{a}</li>)}</ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="contact" class="contact">
-        <div class="wrap">
-          <div class="section-head"><span class="num">05</span><h2>Contact</h2></div>
-          <p class="big">Get in touch. <a href={`mailto:${site.email}`}>{site.email}</a></p>
-          <div class="actions">
-            {site.links.map((l) => <a class="btn" href={l.url} target="_blank" rel="noopener">{l.label} ↗</a>)}
-          </div>
-        </div>
-      </section>
+        <Sections />
       </div>
     </main>
 
