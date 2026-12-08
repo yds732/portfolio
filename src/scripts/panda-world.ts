@@ -8,6 +8,7 @@ import {
   CanvasTexture,
   Color,
   DirectionalLight,
+  ExtrudeGeometry,
   Fog,
   Group,
   HemisphereLight,
@@ -21,12 +22,12 @@ import {
   PlaneGeometry,
   Scene,
   SRGBColorSpace,
+  Shape,
+  Path,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
-import { Font } from "three/examples/jsm/loaders/FontLoader.js";
-import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
-import nameFontData from "./name-font.json";
 
 export type Sign = { label: string; href: string };
 
@@ -308,49 +309,177 @@ function buildPixelSign(label: string) {
   };
 }
 
-/* ---------------- Your name, as extruded 3D letters ---------------- */
+/* ---------------- Your name, as extruded rounded-pixel letters ---------------- */
+// Hand-drawn 9-row pixel letters (stems two pixels wide). Each letter's pixels
+// are traced into an outline, every corner is rounded, and the outline is
+// extruded into a chunky 3D block, so the letters look like soft pixel art.
+
+const NAME_GLYPHS: Record<string, string[]> = {
+  Y: ["##   ##", "##   ##", "##   ##", " ## ## ", "  ###  ", "  ###  ", "  ###  ", "  ###  ", " ##### "],
+  I: ["#####", " ### ", " ### ", " ### ", " ### ", " ### ", " ### ", " ### ", "#####"],
+  W: ["##     ##", "##     ##", "##     ##", "##  #  ##", "## ### ##", "## ### ##", "#### ####", "###   ###", "##     ##"],
+  E: ["#######", "##     ", "##     ", "##     ", "###### ", "##     ", "##     ", "##     ", "#######"],
+  N: ["##   ##", "###  ##", "###  ##", "#### ##", "## ####", "##  ###", "##  ###", "##   ##", "##   ##"],
+  D: ["###### ", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "###### "],
+  A: ["  ###  ", " ## ## ", "##   ##", "##   ##", "#######", "##   ##", "##   ##", "##   ##", "##   ##"],
+  P: ["###### ", "##   ##", "##   ##", "##   ##", "###### ", "##     ", "##     ", "##     ", "##     "],
+  H: ["##   ##", "##   ##", "##   ##", "##   ##", "#######", "##   ##", "##   ##", "##   ##", "##   ##"],
+  S: [" ##### ", "##   ##", "##     ", "##     ", " ##### ", "     ##", "     ##", "##   ##", " ##### "],
+  U: ["##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", " ##### "],
+};
+const GLYPH_H = 9;
+
+type Pt = [number, number];
+
+/** Trace the filled cells of a glyph into closed outlines (interior on the left). */
+function traceGlyph(rows: string[]): Pt[][] {
+  const H = rows.length;
+  const filled = (x: number, y: number) => y >= 0 && y < H && rows[H - 1 - y]?.[x] === "#";
+  const edges = new Map<string, Pt[]>(); // start "x,y" -> end points
+  const add = (a: Pt, b: Pt) => {
+    const k = `${a[0]},${a[1]}`;
+    (edges.get(k) ?? edges.set(k, []).get(k)!).push(b);
+  };
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < rows[0].length; x++) {
+      if (!filled(x, y)) continue;
+      if (!filled(x, y - 1)) add([x, y], [x + 1, y]);
+      if (!filled(x + 1, y)) add([x + 1, y], [x + 1, y + 1]);
+      if (!filled(x, y + 1)) add([x + 1, y + 1], [x, y + 1]);
+      if (!filled(x - 1, y)) add([x, y + 1], [x, y]);
+    }
+  }
+  const loops: Pt[][] = [];
+  for (;;) {
+    const startKey = [...edges.keys()].find((k) => edges.get(k)!.length);
+    if (!startKey) break;
+    const start = startKey.split(",").map(Number) as Pt;
+    const loop: Pt[] = [start];
+    let prev = start;
+    let cur = edges.get(startKey)!.shift()!;
+    while (!(cur[0] === start[0] && cur[1] === start[1])) {
+      loop.push(cur);
+      const outs = edges.get(`${cur[0]},${cur[1]}`)!;
+      // where two corners touch, prefer the left turn so shapes stay separate
+      const dx = cur[0] - prev[0];
+      const dy = cur[1] - prev[1];
+      let pick = 0;
+      if (outs.length > 1) {
+        const left = outs.findIndex((o) => o[0] - cur[0] === -dy && o[1] - cur[1] === dx);
+        if (left >= 0) pick = left;
+      }
+      prev = cur;
+      cur = outs.splice(pick, 1)[0];
+    }
+    // drop points in the middle of straight runs
+    const simple = loop.filter((p, i) => {
+      const a = loop[(i - 1 + loop.length) % loop.length];
+      const b = loop[(i + 1) % loop.length];
+      return (p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]) !== 0;
+    });
+    loops.push(simple);
+  }
+  return loops;
+}
+
+function area(loop: Pt[]) {
+  let a = 0;
+  loop.forEach((p, i) => {
+    const q = loop[(i + 1) % loop.length];
+    a += p[0] * q[1] - q[0] * p[1];
+  });
+  return a / 2;
+}
+
+function inside(pt: Pt, loop: Pt[]) {
+  let c = false;
+  for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+    const [xi, yi] = loop[i];
+    const [xj, yj] = loop[j];
+    if (yi > pt[1] !== yj > pt[1] && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+/** Outline with every corner rounded (convex and concave alike). */
+function roundedPath<T extends Path>(path: T, loop: Pt[], r: number, sx: number) {
+  const P = loop.map(([x, y]) => new Vector2(x * sx, y));
+  const n = P.length;
+  const towards = (a: Vector2, b: Vector2, d: number) => a.clone().add(b.clone().sub(a).setLength(d));
+  const rad = (i: number) => {
+    const a = P[(i - 1 + n) % n];
+    const b = P[i];
+    const c = P[(i + 1) % n];
+    return Math.min(r, a.distanceTo(b) / 2, b.distanceTo(c) / 2);
+  };
+  const first = towards(P[0], P[1], rad(0));
+  path.moveTo(first.x, first.y);
+  for (let i = 1; i <= n; i++) {
+    const b = P[i % n];
+    const rr = rad(i % n);
+    const inPt = towards(b, P[(i - 1) % n], rr);
+    const outPt = towards(b, P[(i + 1) % n], rr);
+    path.lineTo(inPt.x, inPt.y);
+    path.quadraticCurveTo(b.x, b.y, outPt.x, outPt.y);
+  }
+  return path;
+}
+
+function glyphShapes(ch: string, sx: number) {
+  const loops = traceGlyph(NAME_GLYPHS[ch]);
+  const outers = loops.filter((l) => area(l) > 0);
+  const holes = loops.filter((l) => area(l) < 0);
+  return outers.map((o) => {
+    const shape = roundedPath(new Shape(), o, 0.42, sx);
+    for (const h of holes) if (inside([h[0][0] + 0.5, h[0][1] + 0.01], o) || inside(h[0], o)) shape.holes.push(roundedPath(new Path(), h, 0.42, sx));
+    return shape;
+  });
+}
 
 function buildName(dark: boolean) {
-  const font = new Font(nameFontData as never);
   const front = new MeshLambertMaterial({ color: dark ? 0xfff1dc : 0xfff6ea });
   const side = new MeshLambertMaterial({ color: C.furDeep });
-  const CONDENSE = 0.74; // Benguiat Condensed is narrow; squeeze the letters
-  const word = (t: string, size: number) => {
-    const geo = new TextGeometry(t, {
-      font,
-      size,
-      depth: 0.32,
-      curveSegments: 8,
-      bevelEnabled: true,
-      bevelThickness: 0.025,
-      bevelSize: 0.012,
-      bevelSegments: 2,
-    });
-    geo.scale(CONDENSE, 1, 1);
-    geo.computeBoundingBox();
-    const mesh = new Mesh(geo, [front, side]);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    return mesh;
+  const DEPTH = 1.6;
+  const word = (text: string, gap: number, sx: number, scale: number) => {
+    const g = new Group();
+    let x = 0;
+    for (const ch of text) {
+      const geo = new ExtrudeGeometry(glyphShapes(ch, sx), {
+        depth: DEPTH,
+        curveSegments: 5,
+        bevelEnabled: true,
+        bevelThickness: 0.18,
+        bevelSize: 0.12,
+        bevelSegments: 2,
+      });
+      const m = new Mesh(geo, [front, side]);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.position.x = x;
+      g.add(m);
+      x += NAME_GLYPHS[ch][0].length * sx + gap;
+    }
+    g.scale.setScalar(scale);
+    return { group: g, width: (x - gap) * scale };
   };
-  const g = new Group();
-  const top = word("YIWEN", 1);
-  const bottom = word("DAPHNE", 1);
-  const capH = bottom.geometry.boundingBox!.max.y;
-  const gap = 0.16;
-  bottom.position.x = -bottom.geometry.boundingBox!.min.x;
-  top.position.set(-top.geometry.boundingBox!.min.x, capH + gap, 0);
-  const stackH = capH * 2 + gap;
-  const stackW = Math.max(top.geometry.boundingBox!.max.x - top.geometry.boundingBox!.min.x,
-    bottom.geometry.boundingBox!.max.x - bottom.geometry.boundingBox!.min.x);
+  const widthOf = (t: string) => [...t].reduce((w, ch) => w + NAME_GLYPHS[ch][0].length, 0);
+
+  const LINE_GAP = 1.6;
+  const GAP = 1.2;
+  // DAPHNE sets the width; YIWEN is stretched and spaced to match it exactly
+  const bottom = word("DAPHNE", GAP, 1, 1);
+  const yiwenGap = 1.8;
+  const stretch = (bottom.width - yiwenGap * 4) / widthOf("YIWEN");
+  const top = word("YIWEN", yiwenGap, stretch, 1);
+  top.group.position.y = GLYPH_H + LINE_GAP;
+  const stackH = GLYPH_H * 2 + LINE_GAP;
   // SHU is as tall as the two lines together
-  const probe = word("SHU", 1);
-  const shuSize = stackH / probe.geometry.boundingBox!.max.y;
-  const shu = word("SHU", shuSize);
-  shu.position.x = stackW + 0.38 - shu.geometry.boundingBox!.min.x;
-  g.add(top, bottom, shu);
-  const width = shu.position.x + shu.geometry.boundingBox!.max.x;
-  return { group: g, width, height: stackH };
+  const shuScale = stackH / GLYPH_H;
+  const shu = word("SHU", GAP * 0.8, 1, shuScale);
+  shu.group.position.x = bottom.width + 2.2;
+  const g = new Group();
+  g.add(top.group, bottom.group, shu.group);
+  return { group: g, width: bottom.width + 2.2 + shu.width, height: stackH };
 }
 
 /* ---------------- Far backdrop: voxel mountains and clouds ---------------- */
