@@ -8,7 +8,6 @@ export const site = {
     "I build robots, simulations and physical prototypes, from multi-robot fleets in NVIDIA Isaac Sim to acoustic resonators and Arduino gadgets.",
   location: "Cambridge, UK",
   email: "ys732@cam.ac.uk",
-  cvUrl: "/cv.pdf",
   links: [
     { label: "LinkedIn", url: "https://www.linkedin.com/in/daphne-yiwen-shu-aa613a247" },
     { label: "GitHub", url: "https://github.com/yds732" },

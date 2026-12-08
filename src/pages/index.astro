@@ -39,7 +39,6 @@ const title = `${site.name} · Engineering portfolio`;
         <p class="lede">{site.intro}</p>
         <div class="actions">
           <a class="btn primary" href="#projects">See my projects</a>
-          <a class="btn" href={site.cvUrl} target="_blank" rel="noopener">Download CV</a>
           <a class="btn" href={`mailto:${site.email}`}>Email me</a>
         </div>
       </div>
@@ -146,7 +145,6 @@ const title = `${site.name} · Engineering portfolio`;
           <p class="big">Get in touch. <a href={`mailto:${site.email}`}>{site.email}</a></p>
           <div class="actions">
             {site.links.map((l) => <a class="btn" href={l.url} target="_blank" rel="noopener">{l.label} ↗</a>)}
-            <a class="btn" href={site.cvUrl} target="_blank" rel="noopener">CV (PDF)</a>
           </div>
         </div>
       </section>
