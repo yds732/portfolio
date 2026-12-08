@@ -5,7 +5,7 @@ export const site = {
   name: "Yiwen Daphne Shu",
   tagline: "MEng Engineering student at the University of Cambridge",
   intro:
-    "I build robots, simulations and physical prototypes, from multi-robot fleets in NVIDIA Isaac Sim to acoustic resonators and Arduino gadgets.",
+    "I build robots, simulations and physical prototypes, from multi-robot fleets in NVIDIA Isaac Sim to acoustic resonators and Arduino gadgets. I have a strong interest in physical AI and want to work on robots that learn to act in the real world.",
   location: "Cambridge, UK",
   email: "ys732@cam.ac.uk",
   links: [

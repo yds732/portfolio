@@ -65,6 +65,21 @@ const title = `${site.name} · Engineering portfolio`;
     <script>
       import { initSquishScroll } from "../scripts/squish-scroll";
       initSquishScroll();
+      // Solid header once the sheet has scrolled up to it
+      {
+        const nav = document.querySelector<HTMLElement>(".nav");
+        const sheetEl = document.querySelector<HTMLElement>(".sheet");
+        if (nav && sheetEl) {
+          let ticking = false;
+          const check = () => {
+            ticking = false;
+            nav.classList.toggle("is-solid", sheetEl.getBoundingClientRect().top <= nav.offsetHeight + 4);
+          };
+          addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(check); } }, { passive: true });
+          addEventListener("resize", check, { passive: true });
+          check();
+        }
+      }
     </script>
   </body>
 </html>

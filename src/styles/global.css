@@ -60,7 +60,12 @@ a { color: inherit; }
   backdrop-filter: saturate(180%) blur(12px);
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   border-bottom: 1px solid var(--line);
+  transition: background-color .25s ease;
 }
+/* Once the content sheet reaches the header, it turns solid in the sheet's colour: no sage peeking through */
+.nav.is-solid { background: #f3f1eb; backdrop-filter: none; border-bottom-color: #dcd9d0; color: #111214; }
+.nav.is-solid ul a { color: #6b6b66; }
+.nav.is-solid ul a:hover { color: #111214; }
 .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
 .nav .brand { font-weight: 650; text-decoration: none; letter-spacing: -0.01em; }
 .nav ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; font-size: 15px; }
@@ -88,7 +93,8 @@ a { color: inherit; }
   transition: transform .15s ease, border-color .15s ease;
 }
 .btn:hover { transform: translateY(-1px); border-color: var(--muted); }
-.btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+.btn.primary { background: #8a2318; color: #fff; border-color: #8a2318; } /* same dark red as the section titles */
+.btn.primary:hover { background: #a12b1e; border-color: #a12b1e; }
 
 /* Content sheet that slides over the hero; its top edge is a soft SVG
    membrane bulged by src/scripts/squish-scroll.ts. */

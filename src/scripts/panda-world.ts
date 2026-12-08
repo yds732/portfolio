@@ -282,38 +282,80 @@ function textPlane(lines: string[], layers: TextLayer[], lineH = 0.82, pad = 0.1
   return out;
 }
 
-const SIGN_DIM = new Color(0x77736d);
-const SIGN_LIT = new Color(0xffc46b);
+const SIGN_DIM = new Color(0xd2d0ca); // light grey
+const SIGN_LIT = new Color(0xffffff);
 
-/** Floating flat label. When lit, only a soft outline around the letters glows. */
+/** Floating flat label: light grey, turning white (with a few tiny white specks drifting off) when lit. */
 function buildPixelSign(label: string) {
   const text = label.toLowerCase();
-  const fill = textPlane([text], [{ fill: "#9d9993" }]);
-  // outline layer: a white stroke with a soft halo, tinted and faded in by material colour/opacity
-  const glow = textPlane([text], [{ stroke: "#ffffff", strokeW: 0.07, blur: 0.06 }, { stroke: "#ffffff", strokeW: 0.035 }]);
-  glow.mat.color.copy(SIGN_DIM);
-  glow.mat.opacity = 0.15;
-  glow.mesh.position.z -= 0.01;
+  const fill = textPlane([text], [{ fill: "#ffffff" }]);
+  fill.mat.color.copy(SIGN_DIM);
   const SIZE = 0.42; // font size in world units
   const inner = new Group();
-  inner.add(glow.mesh, fill.mesh);
+  inner.add(fill.mesh);
   inner.scale.setScalar(SIZE);
   const g = new Group();
   g.add(inner);
   const place = () => (inner.position.x = (-fill.width * SIZE) / 2);
   place();
+
+  // A handful of tiny square specks, recycled
+  const speckGeo = new PlaneGeometry(0.035, 0.035);
+  const specks = Array.from({ length: 7 }, () => {
+    const m = new Mesh(speckGeo, new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    m.renderOrder = 3;
+    m.visible = false;
+    g.add(m);
+    return { m, age: 1, life: 1, vx: 0, vy: 0 };
+  });
   let level = 0;
+  let lit = false;
+  let nextEmit = 0;
+  const emit = () => {
+    const sp = specks.find((p) => p.age >= p.life);
+    if (!sp) return;
+    const w = fill.width * SIZE;
+    sp.m.position.set((Math.random() - 0.5) * w, 0.05 + Math.random() * 0.28, 0.02);
+    sp.vx = (Math.random() - 0.5) * 0.12;
+    sp.vy = 0.12 + Math.random() * 0.14;
+    sp.age = 0;
+    sp.life = 1.1 + Math.random() * 0.8;
+    sp.m.scale.setScalar(0.6 + Math.random() * 0.7);
+    sp.m.visible = true;
+  };
   return {
     group: g,
     redraw() {
       fill.draw();
-      glow.draw();
       place();
     },
     update(target: number, dt: number) {
-      level += (target - level) * Math.min(1, dt * (target > level ? 14 : 5));
-      glow.mat.color.copy(SIGN_DIM).lerp(SIGN_LIT, level);
-      glow.mat.opacity = 0.15 + level * 0.85;
+      level += (target - level) * Math.min(1, dt * (target > level ? 12 : 4));
+      fill.mat.color.copy(SIGN_DIM).lerp(SIGN_LIT, level);
+      const on = target > 0.5;
+      if (on && !lit) {
+        // a little burst on landing, then the odd speck while standing there
+        for (let i = 0; i < 4; i++) emit();
+        nextEmit = 0.6 + Math.random() * 0.6;
+      }
+      lit = on;
+      if (on) {
+        nextEmit -= dt;
+        if (nextEmit <= 0) {
+          emit();
+          nextEmit = 0.7 + Math.random() * 0.9;
+        }
+      }
+      for (const p of specks) {
+        if (p.age >= p.life) continue;
+        p.age += dt;
+        const t = p.age / p.life;
+        p.m.position.x += p.vx * dt;
+        p.m.position.y += p.vy * dt;
+        p.vy *= 1 - dt * 0.4;
+        p.m.material.opacity = Math.min(1, t * 6) * (1 - t) * 0.95;
+        if (p.age >= p.life) p.m.visible = false;
+      }
     },
   };
 }
@@ -440,7 +482,7 @@ function roundedPath<T extends Path>(path: T, loop: Pt[], r: number, sx: number)
 
 function buildName(dark: boolean) {
   const cream = dark ? "#fff1dc" : "#fff6ea";
-  const deep = "#c4521f";
+  const deep = "#8a2318"; // same dark red as the section titles
   // "daphne" on top, "shu" underneath, right edges lined up; a flat drop shadow gives it a sticker feel
   const text = textPlane(["daphne", "shu"], [{ fill: deep, dx: 0.035, dy: 0.035 }, { fill: cream }]);
   const g = new Group();
