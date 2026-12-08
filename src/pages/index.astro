@@ -64,7 +64,9 @@ const title = `${site.name} · Engineering portfolio`;
     </footer>
     <script>
       import { initSquishScroll } from "../scripts/squish-scroll";
+      import { initCursorRipple } from "../scripts/cursor-ripple";
       initSquishScroll();
+      initCursorRipple();
       // Solid header once the sheet has scrolled up to it
       {
         const nav = document.querySelector<HTMLElement>(".nav");
