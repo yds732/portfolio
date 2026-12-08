@@ -184,6 +184,13 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
 
   /* ---------- Titles: one tight stack of huge condensed capitals ---------- */
   .acc-item { border: 0; }
+  @media (hover: hover) and (pointer: fine) {
+    .acc-item { transition: transform .35s cubic-bezier(.2,.8,.2,1); position: relative; }
+    .acc-item:has(~ .acc-item > .acc-h .acc-btn:hover) { transform: translateY(-16px); }
+    .acc-item:has(> .acc-h .acc-btn:hover) { transform: translateY(6px); }
+    .acc-item:has(> .acc-h .acc-btn:hover) ~ .acc-item { transform: translateY(14px); }
+    .acc-btn:hover::before { content: ""; position: absolute; inset: -28px 0 -12px; }
+  }
   .acc-h { margin: 0; font: inherit; }
   .acc-btn {
     all: unset; box-sizing: border-box; cursor: var(--cursor-link, pointer);
@@ -301,8 +308,17 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
 
   .pj-list { transition: transform .55s var(--ease), opacity .45s ease; }
   .pj-list { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 40px; align-items: start; }
-  .pj-stack { list-style: none; margin: 0; padding: 26px 0 0; }
-  .pj-row { position: relative; }
+  .pj-stack { list-style: none; margin: 0; padding: 30px 0 18px; }
+  .pj-row { position: relative; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+  /* On hover the neighbours part to make room for the caption: rows above move up, rows below move down */
+  @media (hover: hover) and (pointer: fine) {
+    .pj-row:has(~ .pj-row .pj-name:hover) { transform: translateY(-16px); }
+    .pj-row:has(.pj-name:hover) { transform: translateY(6px); }
+    .pj-row:has(.pj-name:hover) ~ .pj-row { transform: translateY(14px); }
+    /* keep the hover alive across the gap that opens up */
+    .pj-name { position: relative; }
+    .pj-name:hover::before { content: ""; position: absolute; inset: -28px 0 -12px; }
+  }
   .pj-cap {
     position: absolute; left: 0; top: -1.55em; margin: 0; z-index: 1; background: var(--bg); padding: 2px 10px 2px 2px;
     font-family: var(--mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
