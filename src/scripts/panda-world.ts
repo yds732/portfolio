@@ -334,7 +334,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
       b.position.set(x, 0, back + 0.5);
       scene.add(b);
     }
-    if (rand() < 0.45) {
+    if (rand() < 0.45 && spotXs.every((sx) => Math.abs(sx - x) > 1.6)) {
       const r = buildRock(rand);
       r.position.set(x + rand(), 0, 1.3 + rand() * 0.5);
       r.rotation.y = (rand() - 0.5) * 0.6;
@@ -355,11 +355,12 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   });
 
   const panda = buildPanda();
+  const PANDA_SCALE = 0.4;
   scene.add(panda.root);
 
   /* ---- State & input ---- */
-  const HOP_TIME = 0.55;
-  const CROUCH = 0.09;
+  const HOP_TIME = 0.3;
+  const CROUCH = 0.05;
   const state = {
     spot: 0,
     x: reduceMotion ? spotXs[0] : MIN_X - 1,
@@ -395,7 +396,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
       return;
     }
     state.spot = next;
-    hopTo(spotXs[next], heights[next], 1.2);
+    hopTo(spotXs[next], heights[next], 0.9);
   }
 
   if (!reduceMotion) setTimeout(() => hopTo(spotXs[0], heights[0], 1.4), 350);
@@ -427,7 +428,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   canvas.addEventListener("pointerleave", () => (hovering = false));
   canvas.addEventListener("click", (e) => {
     const rect = canvas.getBoundingClientRect();
-    screenPos.set(state.x, state.y + 0.9, 0).project(camera);
+    screenPos.set(state.x, state.y + 0.35, 0).project(camera);
     const dx = e.clientX - rect.left - ((screenPos.x + 1) / 2) * rect.width;
     if (Math.abs(dx) < Math.max(40, rect.width * 0.06)) {
       if (!state.hop) hopTo(state.x, state.base, 0.7);
@@ -494,7 +495,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
           if (state.queued) {
             const q = state.queued;
             state.queued = 0;
-            setTimeout(() => step(q), 70);
+            setTimeout(() => step(q), 40);
           }
         }
       }
@@ -507,6 +508,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
 
     root.position.set(state.x, state.y, 0);
     root.rotation.y = state.yaw;
+    root.scale.setScalar(PANDA_SCALE);
 
     const crouching = !!state.hop && state.hop.t < 0;
     const reach = air > 0 ? rising * 0.9 : 0;
@@ -547,10 +549,11 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     }
 
     const dist = camera.userData.dist as number;
-    const focus = Math.max(MIN_X + 3, Math.min(MAX_X - 3, state.x + 0.5));
+    const focus = Math.max(MIN_X + 3, Math.min(MAX_X - 3, state.x));
     camX.v += (focus - camX.v) * Math.min(1, dt * 4);
-    camera.position.set(camX.v + 1.6, 3.6 + dist * 0.14, dist);
-    camera.lookAt(camX.v, 1.25, 0);
+    // Front-on: straight down the z axis, only slightly above the ground
+    camera.position.set(camX.v, 1.9, dist);
+    camera.lookAt(camX.v, 1.1, 0);
     sun.position.set(camX.v - 5, 10, 7);
     sun.target.position.set(camX.v, 0, 0);
 
