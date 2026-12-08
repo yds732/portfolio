@@ -3,6 +3,7 @@
 // Everything is built from boxes in code, so there are no model files.
 
 import {
+  AdditiveBlending,
   BoxGeometry,
   CanvasTexture,
   Color,
@@ -222,14 +223,14 @@ function buildPedestal(h: number, rand: () => number) {
   return g;
 }
 
-function textTexture(label: string) {
+function textTexture(label: string, lit: boolean) {
   const c = document.createElement("canvas");
   c.width = 512;
   c.height = 160;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#f6dfb6";
+  ctx.fillStyle = lit ? "#fbe7c0" : "#c9c6c1";
   ctx.fillRect(0, 0, c.width, c.height);
-  ctx.fillStyle = "#3a2414";
+  ctx.fillStyle = lit ? "#3a2414" : "#6f6b66";
   ctx.font = "800 72px Inter, ui-sans-serif, system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -240,14 +241,94 @@ function textTexture(label: string) {
   return t;
 }
 
+let glowTex: CanvasTexture | null = null;
+function glowTexture() {
+  if (glowTex) return glowTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const ctx = c.getContext("2d")!;
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, "rgba(255,214,140,1)");
+  g.addColorStop(0.45, "rgba(255,190,100,0.45)");
+  g.addColorStop(1, "rgba(255,170,80,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  glowTex = new CanvasTexture(c);
+  return glowTex;
+}
+
+const UNLIT_WOOD = new Color(0x8f8a84);
+const LIT_WOOD = new Color(C.signWood);
+
+/** A board that floats, still, above a platform. Starts grey and unlit. */
 function buildSign(label: string) {
   const g = new Group();
-  g.add(box(0.14, 1.3, 0.14, C.signPost, 0, 0.65, -0.12));
-  g.add(box(1.7, 0.56, 0.12, C.signWood, 0, 1.38, 0));
-  const face = new Mesh(new PlaneGeometry(1.56, 0.46), new MeshBasicMaterial({ map: textTexture(label) }));
-  face.position.set(0, 1.38, 0.065);
-  g.add(face);
-  return g;
+  const glow = new Mesh(
+    new PlaneGeometry(3.2, 1.6),
+    new MeshBasicMaterial({ map: glowTexture(), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }),
+  );
+  glow.position.z = -0.12;
+  const boardMat = new MeshLambertMaterial({ color: UNLIT_WOOD.clone(), emissive: 0xffa040, emissiveIntensity: 0 });
+  const board = new Mesh(unitBox, boardMat);
+  board.scale.set(1.5, 0.5, 0.12);
+  board.castShadow = true;
+  const unlitFace = new Mesh(new PlaneGeometry(1.38, 0.4), new MeshBasicMaterial({ map: textTexture(label, false) }));
+  const litFace = new Mesh(
+    new PlaneGeometry(1.38, 0.4),
+    new MeshBasicMaterial({ map: textTexture(label, true), transparent: true, opacity: 0 }),
+  );
+  unlitFace.position.z = 0.061;
+  litFace.position.z = 0.062;
+  g.add(glow, board, unlitFace, litFace);
+
+  let level = 0;
+  return {
+    group: g,
+    /** ease the sign toward lit (1) or unlit (0) */
+    update(target: number, dt: number) {
+      level += (target - level) * Math.min(1, dt * (target > level ? 14 : 5));
+      boardMat.color.copy(UNLIT_WOOD).lerp(LIT_WOOD, level);
+      boardMat.emissiveIntensity = level * 0.35;
+      (litFace.material as MeshBasicMaterial).opacity = level;
+      (glow.material as MeshBasicMaterial).opacity = level * 0.9;
+    },
+  };
+}
+
+/* ---------------- Sound ---------------- */
+
+let audio: AudioContext | null = null;
+function unlockAudio() {
+  if (!audio) {
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AC) audio = new AC();
+  }
+  if (audio?.state === "suspended") audio.resume();
+}
+
+/** A soft two-partial bell "ding", synthesised (no sound file). */
+function ding() {
+  if (!audio || audio.state !== "running") return;
+  const t = audio.currentTime;
+  const out = audio.createGain();
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(0.18, t + 0.008);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+  out.connect(audio.destination);
+  for (const [f, v] of [
+    [1318.5, 1],
+    [2637, 0.25],
+    [3951, 0.08],
+  ]) {
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    o.type = "sine";
+    o.frequency.value = f;
+    g.gain.value = v;
+    o.connect(g).connect(out);
+    o.start(t);
+    o.stop(t + 0.95);
+  }
 }
 
 /* ---------------- Scene ---------------- */
@@ -343,16 +424,16 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   }
 
   // Pedestals with signs
-  const signGroups: Group[] = [];
-  signs.forEach((s, i) => {
+  const signBoards = signs.map((s, i) => {
     const p = buildPedestal(heights[i], rand);
     p.position.set(spotXs[i], 0, 0);
     scene.add(p);
     const sign = buildSign(s.label);
-    sign.position.set(spotXs[i] + 1.5, 0, -1.8);
-    scene.add(sign);
-    signGroups.push(sign);
+    sign.group.position.set(spotXs[i], heights[i] + 1.25, -0.35);
+    scene.add(sign.group);
+    return sign;
   });
+  let litSpot = reduceMotion ? 0 : -1;
 
   const panda = buildPanda();
   const PANDA_SCALE = 0.4;
@@ -413,6 +494,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   const keydown = (e: KeyboardEvent) => {
     if (!inView || typing(e) || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     const k = e.key.toLowerCase();
+    if (/^(arrowleft|arrowright|a|d)$/.test(k)) unlockAudio();
     if (k === "arrowleft" || k === "a") step(-1);
     else if (k === "arrowright" || k === "d") step(1);
     else if (k === "enter" && (hovering || document.activeElement === container)) {
@@ -427,6 +509,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
   canvas.addEventListener("pointerenter", () => (hovering = true));
   canvas.addEventListener("pointerleave", () => (hovering = false));
   canvas.addEventListener("click", (e) => {
+    unlockAudio();
     const rect = canvas.getBoundingClientRect();
     screenPos.set(state.x, state.y + 0.35, 0).project(camera);
     const dx = e.clientX - rect.left - ((screenPos.x + 1) / 2) * rect.width;
@@ -490,8 +573,13 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
         if (p >= 1) {
           state.x = hop.toX;
           state.y = state.base = hop.toY;
+          const landedNew = hop.toX !== hop.fromX;
           state.hop = null;
           state.squash = 1;
+          if (landedNew) {
+            litSpot = state.spot;
+            ding();
+          }
           if (state.queued) {
             const q = state.queued;
             state.queued = 0;
@@ -558,7 +646,7 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     sun.target.position.set(camX.v, 0, 0);
 
     const resting = !state.hop && Math.abs(state.x - spotXs[state.spot]) < 0.01;
-    signGroups.forEach((g, i) => (g.rotation.z = resting && i === state.spot ? Math.sin(time * 5) * 0.015 : 0));
+    signBoards.forEach((b, i) => b.update(i === litSpot && !state.hop ? 1 : 0, dt));
     setPrompt(resting ? state.spot : -1);
 
     renderer.render(scene, camera);
