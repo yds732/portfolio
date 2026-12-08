@@ -22,6 +22,7 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
     <section class="acc-item" id={s.id} data-acc-item aria-labelledby={`acc-btn-${s.id}`}>
       <h2 class="acc-h">
         <button class="acc-btn" id={`acc-btn-${s.id}`} type="button" aria-expanded="false" aria-controls={`acc-panel-${s.id}`}>
+          <span class="acc-cap" aria-hidden="true">{num(i)} / {num(sections.length - 1)}</span>
           <span class="acc-num">{num(i)}</span>
           <span class="acc-title">{s.title}</span>
           <span class="acc-icon" aria-hidden="true"></span>
@@ -55,22 +56,25 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
                 </button>
 
                 <div class="pj-list" id="pj-list" data-pj-list>
-                  <ol>
+                  <ol class="pj-stack" data-pj-stack>
                     {projects.map((p, j) => (
-                      <li class="pj-row">
-                        <span class="pj-n">{num(j)}</span>
-                        <div class="pj-meta">
-                          <h3>{p.title}</h3>
-                          <p>{p.context}</p>
-                        </div>
-                        <span class="pj-year">{p.year}</span>
-                        <button class="pj-view" type="button" data-pj-open={j} aria-controls="pj-detail">
-                          View project<span aria-hidden="true"> →</span>
-                          <span class="sr-only">: {p.title}</span>
+                      <li class="pj-row" data-pj-row={j}>
+                        <p class="pj-cap" aria-hidden="true">{p.context} / {p.year}</p>
+                        <button class="pj-name" type="button" data-pj-open={j} aria-controls="pj-detail">
+                          <span class="pj-name-text">{p.title}</span>
+                          <span class="sr-only">: view project</span>
                         </button>
                       </li>
                     ))}
                   </ol>
+                  <div class="pj-preview" aria-hidden="true" data-pj-preview>
+                    {projects.map((p, j) => (
+                      <figure class="pj-pv" data-pj-pv={j}>
+                        {p.image ? <img src={p.image} alt="" loading="lazy" /> : <div class="ph"><span>{p.title}</span></div>}
+                        <figcaption class="cap">View project →</figcaption>
+                      </figure>
+                    ))}
+                  </div>
                 </div>
 
                 <div class="pj-detail" id="pj-detail" data-pj-detail>
@@ -161,61 +165,76 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
       </div>
     </section>
   ))}
+  <div class="now-showing">
+    <p class="cap">Now showing: <span data-now>Portfolio</span></p>
+    <a class="cap-link" href="#top">Back to the panda <span aria-hidden="true">↑</span></a>
+  </div>
 </div>
 
 <style>
   .acc {
-    width: min(var(--max), 100% - 48px);
+    width: min(1280px, 100% - 48px);
     margin-inline: auto;
-    padding: 40px 0 96px;
+    padding: 48px 0 80px;
   }
   .sr-only {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); white-space: nowrap;
   }
 
-  /* ---------- Titles ---------- */
-  .acc-item { border-bottom: 2px solid var(--text); }
-  .acc-item:first-child { border-top: 2px solid var(--text); }
+  /* ---------- Titles: one tight stack of huge condensed capitals ---------- */
+  .acc-item { border: 0; }
   .acc-h { margin: 0; font: inherit; }
   .acc-btn {
     all: unset; box-sizing: border-box; cursor: var(--cursor-link, pointer);
-    display: flex; align-items: center; gap: clamp(12px, 2.4vw, 28px);
-    width: 100%; padding: clamp(14px, 2.2vw, 22px) 0;
+    display: flex; align-items: baseline; gap: 14px;
+    width: 100%; padding: 0;
     color: var(--text);
   }
-  .acc-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
-  .acc-num {
-    font-family: var(--mono); font-size: 13px; color: var(--muted);
-    align-self: flex-start; padding-top: 0.9em; min-width: 2ch;
-    transition: color .25s ease;
-  }
+  .acc-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+  .acc-num, .acc-icon { display: none; }
   .acc-title {
-    flex: 1;
+    flex: 1; min-width: 0;
     font-family: var(--display);
-    font-size: clamp(38px, 8.4vw, 104px);
-    line-height: 0.95;
-    letter-spacing: -0.035em;
+    font-weight: 800;
+    font-size: clamp(44px, min(9.5vh, 13vw), 124px);
+    line-height: 0.9;
+    letter-spacing: 0.005em;
     text-transform: uppercase;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     transition: transform .35s cubic-bezier(.2,.7,.2,1), color .25s ease;
   }
-  .acc-btn:hover .acc-title, .acc-btn:focus-visible .acc-title { transform: translateX(10px); }
-  .acc-btn:hover .acc-num, .acc-item.is-open .acc-num { color: var(--accent); }
-  .acc-item.is-open .acc-title { color: var(--accent); }
+  /* hover: hollow outline; the other titles dim */
+  .acc-btn { position: relative; }
+  .acc-title { -webkit-text-stroke: 0 transparent; transition: color .2s ease, -webkit-text-stroke-color .2s ease; }
+  .acc:has(.acc-btn:hover) .acc-btn:not(:hover) .acc-title { color: var(--dim); }
+  .acc .acc-btn:hover .acc-title, .acc .acc-btn:focus-visible .acc-title {
+    color: transparent; -webkit-text-stroke: 2px var(--text);
+  }
+  .acc-cap {
+    position: absolute; left: 0; top: -1.6em; z-index: 1; background: var(--bg); padding: 2px 10px 2px 2px;
+    font-family: var(--mono); font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
+    opacity: 0; transform: translateY(4px); transition: opacity .2s ease, transform .2s ease; pointer-events: none;
+  }
+  .acc-btn:hover .acc-cap, .acc-btn:focus-visible .acc-cap { opacity: 1; transform: none; }
+  .acc-item.is-open > .acc-h .acc-title { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 6px; text-decoration-color: var(--accent); }
 
-  /* plus that turns into a minus */
-  .acc-icon {
-    position: relative; flex: none;
-    width: clamp(22px, 3vw, 36px); aspect-ratio: 1;
+  /* small, widely spaced mono captions with a dashed rule */
+  .cap, .cap-link {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .18em; text-transform: uppercase;
   }
-  .acc-icon::before, .acc-icon::after {
-    content: ""; position: absolute; left: 0; right: 0; top: 50%;
-    height: clamp(3px, .4vw, 5px); margin-top: calc(clamp(3px, .4vw, 5px) / -2);
-    background: currentColor;
-    transition: transform .35s cubic-bezier(.2,.7,.2,1);
+  .now-showing {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    margin-top: 56px; text-align: right;
   }
-  .acc-icon::after { transform: rotate(90deg); }
-  .acc-item.is-open .acc-icon::after { transform: rotate(0deg); }
+  .now-showing .cap { margin: 0; color: var(--muted); }
+  .now-showing [data-now] { color: var(--accent); }
+  .cap-link {
+    color: var(--text); text-decoration: none; letter-spacing: .08em; text-transform: none; font-size: 15px;
+    padding: 0 0 8px; border-bottom: 1px dashed color-mix(in srgb, var(--text) 45%, transparent);
+    min-width: min(320px, 100%); text-align: right;
+  }
+  .cap-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
 
   /* ---------- Drop-down panels ----------
      Without JS (.acc not .is-ready) every panel stays open. */
@@ -225,7 +244,8 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
   .acc.no-anim .acc-panel { transition: none !important; }
   .acc-clip { min-height: 0; overflow: hidden; }
   .acc-body {
-    padding: 8px 0 clamp(32px, 5vw, 56px) calc(2ch + clamp(12px, 2.4vw, 28px));
+    padding: 18px 0 clamp(36px, 5vw, 64px);
+    max-width: var(--max);
     transition: opacity .35s ease, transform .45s cubic-bezier(.2,.7,.2,1);
   }
   .acc.is-ready .acc-item:not(.is-open) .acc-body { opacity: 0; transform: translateY(-12px); }
@@ -262,7 +282,7 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
   .awards li { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
 
   .contact .big {
-    font-family: var(--display);
+    font-family: var(--display); font-weight: 800;
     font-size: clamp(28px, 4.6vw, 52px); letter-spacing: -0.03em; line-height: 1.1;
     margin: 0 0 28px; overflow-wrap: anywhere;
   }
@@ -279,30 +299,58 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
   .pj.is-sizing { transition: height .5s var(--ease); }
 
   .pj-list { transition: transform .55s var(--ease), opacity .45s ease; }
-  .pj-list ol { list-style: none; margin: 0; padding: 0; }
-  .pj-row {
-    display: grid; align-items: center;
-    grid-template-columns: 3ch 1fr auto auto; gap: 8px 20px;
-    padding: 18px 0; border-bottom: 1px solid var(--line);
+  .pj-list { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .pj-stack { list-style: none; margin: 0; padding: 26px 0 0; }
+  .pj-row { position: relative; }
+  .pj-cap {
+    position: absolute; left: 0; top: -1.55em; margin: 0; z-index: 1; background: var(--bg); padding: 2px 10px 2px 2px;
+    font-family: var(--mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+    white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+    opacity: 0; transform: translateY(4px); transition: opacity .2s ease, transform .2s ease; pointer-events: none;
   }
-  .pj-row:first-child { padding-top: 6px; }
-  .pj-n, .pj-year { font-family: var(--mono); font-size: 13px; color: var(--muted); }
-  .pj-meta h3 { margin: 0; font-size: clamp(18px, 2vw, 22px); letter-spacing: -0.01em; line-height: 1.25; }
-  .pj-meta p { margin: 2px 0 0; color: var(--accent); font-size: 14px; }
-  .pj-view {
+  .pj-name {
     all: unset; box-sizing: border-box; cursor: var(--cursor-link, pointer);
-    font-size: 14px; font-weight: 600; white-space: nowrap;
-    padding: 10px 16px; min-height: 44px; display: inline-flex; align-items: center;
-    border: 1.5px solid var(--text); border-radius: 999px;
-    transition: background .2s ease, color .2s ease;
+    display: block; width: 100%;
+    font-family: var(--display); font-weight: 800; text-transform: uppercase;
+    font-size: clamp(34px, min(7.2vh, 7.5vw), 84px); line-height: .9; letter-spacing: .005em;
+    color: var(--text);
+    -webkit-text-stroke: 0 transparent;
+    transition: color .2s ease;
   }
-  .pj-view:hover, .pj-view:focus-visible { background: var(--text); color: var(--bg); }
-  .pj-view:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  @media (max-width: 640px) {
-    .pj-row { grid-template-columns: 3ch 1fr auto; }
-    .pj-n { align-self: start; padding-top: 4px; }
-    .pj-year { align-self: start; padding-top: 4px; }
-    .pj-view { grid-column: 2 / -1; justify-self: start; }
+  .pj-name-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+  .pj-stack:has(.pj-name:hover, .pj-name:focus-visible) .pj-name:not(:hover):not(:focus-visible) { color: var(--dim); }
+  .pj-stack .pj-name:hover, .pj-stack .pj-name:focus-visible { color: transparent; -webkit-text-stroke: 2px var(--text); }
+  .pj-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .pj-row:has(.pj-name:hover, .pj-name:focus-visible) .pj-cap { opacity: 1; transform: none; }
+  .pj-row:has(.pj-name:hover, .pj-name:focus-visible) { z-index: 1; }
+
+  /* preview of the hovered project, on the right */
+  .pj-preview { position: sticky; top: 120px; aspect-ratio: 4 / 3; }
+  .pj-pv {
+    position: absolute; inset: 0; margin: 0;
+    opacity: 0; transform: translateY(10px) scale(.98); transition: opacity .25s ease, transform .35s cubic-bezier(.2,.7,.2,1);
+  }
+  .pj-pv.is-on { opacity: 1; transform: none; }
+  .pj-pv img, .pj-pv .ph { width: 100%; height: 100%; object-fit: cover; display: block; border: 1.5px solid var(--text); }
+  .pj-pv .ph {
+    display: grid; place-items: center; background: var(--surface);
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .pj-pv .ph span {
+    font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: clamp(22px, 2.4vw, 34px);
+    line-height: .95; text-align: center; padding: 0 24px; color: var(--text);
+  }
+  .pj-pv figcaption {
+    margin-top: 12px; text-align: right; color: var(--text);
+    font-family: var(--mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
+    padding-bottom: 8px; border-bottom: 1px dashed color-mix(in srgb, var(--text) 45%, transparent);
+  }
+  @media (max-width: 760px), (hover: none) {
+    .pj-list { grid-template-columns: 1fr; }
+    .pj-preview { display: none; }
+    .pj-cap { position: static; opacity: 1; transform: none; margin: 14px 0 2px; }
+    .pj-stack { padding-top: 0; }
   }
 
   /* The slim arrow tab, parked off-screen to the left until a project is open. */
@@ -327,7 +375,7 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
   .pj-tab:hover .pj-arrow { transform: translateX(3px); }
   .pj-tab-label {
     writing-mode: vertical-rl; transform: rotate(180deg);
-    font-family: var(--display); font-size: 14px; letter-spacing: .04em; text-transform: uppercase;
+    font-family: var(--display); font-weight: 800; font-size: 18px; letter-spacing: .06em; text-transform: uppercase;
   }
 
   .pj-detail {
@@ -371,8 +419,8 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
     font-family: var(--mono); font-size: 13px; color: var(--muted);
   }
   .pj-text h3 {
-    margin: 0; font-family: var(--display); font-weight: 400;
-    font-size: clamp(26px, 3.4vw, 40px); line-height: 1.05; letter-spacing: -0.025em;
+    margin: 0; font-family: var(--display); font-weight: 800; text-transform: uppercase;
+    font-size: clamp(34px, 4.6vw, 60px); line-height: .92; letter-spacing: .005em;
   }
   .pj-text h3:focus { outline: none; }
   .pj-context { margin: 10px 0 0; color: var(--accent); font-size: 15px; }
@@ -415,6 +463,12 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
       if (!animate) acc!.classList.add("no-anim");
       item.classList.toggle("is-open", open);
       btnOf(item).setAttribute("aria-expanded", String(open));
+      // "Now showing" caption follows the most recently opened section
+      const now = acc!.querySelector<HTMLElement>("[data-now]");
+      if (now) {
+        const last = open ? item : items.filter((x) => x.classList.contains("is-open")).pop();
+        now.textContent = last ? btnOf(last).querySelector(".acc-title")!.textContent ?? "" : "Portfolio";
+      }
       // Closed panels are out of the tab order and the accessibility tree.
       panelOf(item).inert = !open;
       if (!animate) requestAnimationFrame(() => acc!.classList.remove("no-anim"));
@@ -568,6 +622,16 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && pj.dataset.view === "detail") back();
+    });
+
+    // Hover / focus preview on the right
+    const pvs = [...pj.querySelectorAll<HTMLElement>("[data-pj-pv]")];
+    const preview = (j: string) => pvs.forEach((p) => p.classList.toggle("is-on", p.dataset.pjPv === j));
+    preview("0");
+    pj.querySelectorAll<HTMLElement>("[data-pj-row]").forEach((row) => {
+      const j = row.dataset.pjRow!;
+      row.addEventListener("pointerenter", () => preview(j));
+      row.addEventListener("focusin", () => preview(j));
     });
   }
 </script>
