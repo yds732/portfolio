@@ -236,13 +236,16 @@ function buildPixelSign(label: string) {
   const BIG = 3.8;
   let grow = 0;
   let maxW = Infinity; // widest the giant heading may get (world units), set on resize
+  let toCentre = 0; // x distance from this stop to the middle of the view
   const place = () => {
     const big = Math.min(SIZE * BIG, maxW / Math.max(0.1, fill.width));
     const sc = SIZE + grow * (big - SIZE);
     inner.scale.setScalar(sc);
-    inner.position.x = (-fill.width * sc) / 2;
-    // baseline drops from above the stop to just below the panda's feet, and it moves back behind the panda
-    inner.position.y = -grow * 1.25;
+    // Curved path: as it grows it swings in toward the middle of the view (most of that late in the
+    // grow, so the path bends) and arcs up a little before settling just above the panda's feet.
+    const pull = grow * grow * (3 - 2 * grow);
+    inner.position.x = (-fill.width * sc) / 2 + toCentre * pull * 0.85;
+    inner.position.y = -grow * 0.75 + Math.sin(Math.PI * grow) * 0.55;
     inner.position.z = -grow * 1.1;
   };
   place();
@@ -282,7 +285,8 @@ function buildPixelSign(label: string) {
       maxW = w;
       place();
     },
-    update(target: number, dt: number) {
+    update(target: number, dt: number, centreDx = 0) {
+      toCentre = centreDx;
       level += (target - level) * Math.min(1, dt * (target > level ? 12 : 4));
       // grows in with a little overshoot-free ease, shrinks away a bit faster
       grow += (target - grow) * Math.min(1, dt * (target > grow ? 4.5 : 6));
@@ -570,9 +574,9 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
 
   // Layout: one floating rock island ("spot") per section along x.
   // Spot 0 is "home", just right of your name; spots 1.. are one per section.
-  const GAP = 2.9;
+  const GAP = 4.3;
   const HOME_X = 2.4; // the panda starts on the arrow beside your name
-  const FIRST = HOME_X + 3.1;
+  const FIRST = HOME_X + 3.6;
   const spotXs = [HOME_X, ...signs.map((_, i) => FIRST + i * GAP)];
   const rand = rng(11);
   // The arrow and the invisible "air pads" all sit at about the same height
@@ -1067,7 +1071,8 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     sun.target.position.set(camX.v + HOME_X, 0, 0);
 
     const resting = !state.hop && Math.abs(state.x - spotXs[state.spot]) < 0.01;
-    signBoards.forEach((b, i) => b.update(i + 1 === litSpot && !state.hop ? 1 : 0, dt));
+    const viewCentre = camX.v + homeCamX;
+    signBoards.forEach((b, i) => b.update(i + 1 === litSpot && !state.hop ? 1 : 0, dt, viewCentre - spotXs[i + 1]));
     setPrompt(resting && state.spot > 0 ? state.spot - 1 : -1);
 
     for (let i = 0; i < clouds.length; i++) {
