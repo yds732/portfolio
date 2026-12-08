@@ -232,7 +232,19 @@ function buildPixelSign(label: string) {
   inner.scale.setScalar(SIZE);
   const g = new Group();
   g.add(inner);
-  const place = () => (inner.position.x = (-fill.width * SIZE) / 2);
+  // When its stop is active the title grows into a giant heading behind the panda
+  const BIG = 3.8;
+  let grow = 0;
+  let maxW = Infinity; // widest the giant heading may get (world units), set on resize
+  const place = () => {
+    const big = Math.min(SIZE * BIG, maxW / Math.max(0.1, fill.width));
+    const sc = SIZE + grow * (big - SIZE);
+    inner.scale.setScalar(sc);
+    inner.position.x = (-fill.width * sc) / 2;
+    // baseline drops from above the stop to just below the panda's feet, and it moves back behind the panda
+    inner.position.y = -grow * 1.25;
+    inner.position.z = -grow * 1.1;
+  };
   place();
 
   // A handful of tiny square specks, recycled
@@ -250,8 +262,9 @@ function buildPixelSign(label: string) {
   const emit = () => {
     const sp = specks.find((p) => p.age >= p.life);
     if (!sp) return;
-    const w = fill.width * SIZE;
-    sp.m.position.set((Math.random() - 0.5) * w, 0.05 + Math.random() * 0.28, 0.02);
+    const sc = inner.scale.x;
+    const w = fill.width * sc;
+    sp.m.position.set((Math.random() - 0.5) * w, inner.position.y + 0.05 + Math.random() * sc * 0.7, inner.position.z + 0.02);
     sp.vx = (Math.random() - 0.5) * 0.12;
     sp.vy = 0.12 + Math.random() * 0.14;
     sp.age = 0;
@@ -265,8 +278,15 @@ function buildPixelSign(label: string) {
       fill.draw();
       place();
     },
+    setMaxWidth(w: number) {
+      maxW = w;
+      place();
+    },
     update(target: number, dt: number) {
       level += (target - level) * Math.min(1, dt * (target > level ? 12 : 4));
+      // grows in with a little overshoot-free ease, shrinks away a bit faster
+      grow += (target - grow) * Math.min(1, dt * (target > grow ? 4.5 : 6));
+      place();
       fill.mat.color.copy(SIGN_DIM).lerp(SIGN_LIT, level);
       const on = target > 0.5;
       if (on && !lit) {
@@ -782,6 +802,8 @@ export function initPandaWorld({ container, prompt, signs }: Options) {
     const narrow = w / h < 1;
     homeCamX = HOME_X - (narrow ? 0 : Math.min(1.5, tanV * camera.aspect * camera.userData.dist * 0.3));
     fitName(2 * tanV * camera.aspect * (camera.userData.dist - NAME_Z), narrow, camera.userData.dist);
+    // giant headings stay within ~90% of the view width
+    signBoards.forEach((b) => b.setMaxWidth(2 * tanV * camera.aspect * (camera.userData.dist + 1.4) * 0.9));
     // Leave the top part of the scene clear for the text overlay
     const overlay = container.querySelector<HTMLElement>(".pw-overlay");
     camera.userData.reserve = overlay ? Math.min(0.6, (overlay.offsetHeight + 24) / h) : 0;
