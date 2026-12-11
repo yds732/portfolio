@@ -1,0 +1,50 @@
+---
+// A full-width dark band with rough painted edges holding one quote.
+// Quotes live in src/data/site.ts (`quotes`).
+import type { Quote } from "../data/site";
+interface Props { quote: Quote }
+const { quote } = Astro.props;
+---
+
+<aside class="quote-band" aria-label="Quote">
+  <span class="quote-paint" aria-hidden="true"></span>
+  <figure class="col">
+    <blockquote><p>{quote.text}</p></blockquote>
+    <figcaption>
+      — {quote.link ? <a href={quote.link} target="_blank" rel="noopener">{quote.by}</a> : <cite>{quote.by}</cite>}
+    </figcaption>
+  </figure>
+</aside>
+
+<style>
+  .quote-band {
+    position: relative;
+    margin: 72px 0;
+    padding: 72px 0 64px;
+    color: #f7f1df;
+    isolation: isolate;
+  }
+  .quote-paint {
+    position: absolute; inset: 0 -20px; z-index: -1;
+    background: #1f4f58;
+    background-image:
+      radial-gradient(ellipse at 20% 30%, rgb(255 255 255 / .06), transparent 60%),
+      radial-gradient(ellipse at 80% 70%, rgb(0 0 0 / .18), transparent 55%);
+    filter: url(#rough-fine);
+  }
+  figure { margin-block: 0; position: relative; }
+  blockquote { margin: 0; padding-left: 52px; position: relative; }
+  blockquote::before {
+    content: "“";
+    position: absolute; left: 0; top: -14px;
+    font-family: Georgia, "Times New Roman", serif; font-size: 84px; line-height: 1; font-weight: 700;
+    color: #f9b341;
+  }
+  blockquote p {
+    margin: 0;
+    font-size: clamp(21px, 2.4vw, 26px); line-height: 1.45; font-style: italic;
+    text-wrap: balance;
+  }
+  figcaption { margin-top: 22px; padding-left: 52px; font-size: 17px; color: #cfe7eb; }
+  figcaption a, figcaption cite { color: #8acbd6; font-style: normal; }
+</style>

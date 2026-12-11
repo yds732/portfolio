@@ -1,0 +1,89 @@
+---
+// Shared page shell: the painted header, the bottom menu bar and the footer.
+import "../styles/global.css";
+import { site } from "../data/site";
+
+interface Props {
+  title: string;
+  description?: string;
+  current?: "home" | "gallery";
+}
+const { title, description = site.tagline, current = "home" } = Astro.props;
+const year = new Date().getFullYear();
+const home = current === "home" ? "" : "/";
+const menu = [
+  { label: "Home", href: "/", on: current === "home" },
+  { label: "About", href: `${home}#about` },
+  { label: "Projects", href: `${home}#projects` },
+  { label: "Experience", href: `${home}#experience` },
+  { label: "Gallery", href: "/gallery", on: current === "gallery" },
+  { label: "Contact", href: `${home}#contact` },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+
+    <!-- Rough, hand-painted edges: a turbulence filter displaces the plain shapes below. -->
+    <svg class="defs" aria-hidden="true" focusable="false" width="0" height="0">
+      <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="3" seed="7" />
+        <feDisplacementMap in="SourceGraphic" scale="9" />
+      </filter>
+      <filter id="rough-fine" x="-2%" y="-10%" width="104%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.02 0.6" numOctaves="2" seed="3" />
+        <feDisplacementMap in="SourceGraphic" scale="6" />
+      </filter>
+    </svg>
+
+    <!-- Header: a wide band with a darker painted card hanging from the top.
+         Placeholder lettering for now; swap in your own graphic later
+         (see README: "Header graphic"). -->
+    <header class="masthead">
+      <div class="band" aria-hidden="true"></div>
+      <a class="card" href="/" rel="home">
+        <span class="card-paint" aria-hidden="true"></span>
+        <span class="card-title">daphne<i>..</i>yiwen<i>..</i>shu</span>
+        <span class="card-tag">{site.headerTag}</span>
+        <span class="sr-only">{site.name}, home</span>
+      </a>
+    </header>
+
+    <main id="content">
+      <slot />
+    </main>
+
+    <footer class="foot">
+      <div class="col">
+        <span>© {year} {site.name}</span>
+        <span>Built with Astro, hosted on Vercel</span>
+      </div>
+    </footer>
+
+    <nav class="menubar" aria-label="Site">
+      <span class="menubar-paint" aria-hidden="true"></span>
+      <ul>
+        {menu.map((m) => (
+          <li><a href={m.href} aria-current={m.on ? "page" : undefined}>{m.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+
+    <script>
+      import { initCursorRipple } from "../scripts/cursor-ripple";
+      initCursorRipple();
+    </script>
+  </body>
+</html>

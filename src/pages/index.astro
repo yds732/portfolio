@@ -1,87 +1,92 @@
 ---
-import "../styles/global.css";
-import PandaWorld from "../components/PandaWorld.astro";
-import Sections from "../components/Sections.astro";
-import { site } from "../data/site";
+import Base from "../layouts/Base.astro";
+import Projects from "../components/Projects.astro";
+import QuoteBand from "../components/QuoteBand.astro";
+import { site, about, experience, leadership, education, skills, awards, quotes } from "../data/site";
 
-const year = new Date().getFullYear();
 const title = `${site.name} · Engineering portfolio`;
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={`${site.name}: ${site.tagline}. Projects, experience and contact details.`} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={site.tagline} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin />
-  </head>
-  <body>
-    <header class="nav">
-      <div class="wrap">
-        <a class="brand" href="#top">{site.name}</a>
-        <nav aria-label="Sections">
-          <ul>
-            <li class="hide-sm"><a href="#about">About</a></li>
-            <li><a href="#projects">Projects</a></li>
-            <li class="hide-sm"><a href="#experience">Experience</a></li>
-            <li><a href="#contact">Contact</a></li>
-          </ul>
-        </nav>
-      </div>
-    </header>
+<Base title={title} description={`${site.name}: ${site.tagline}. Projects, experience and contact details.`}>
+  <article class="entry" id="about">
+    <h2 class="entry-title">hello, I'm daphne</h2>
+    <p class="meta"><span class="ic" aria-hidden="true">◷</span> {site.tagline} <span class="dot">·</span> {site.location}</p>
+    <div class="entry-body">
+      <p class="lede">{site.intro}</p>
+      {about.map((p) => <p>{p}</p>)}
+      <p class="links">
+        <a href={`mailto:${site.email}`}>Email</a>
+        {site.links.map((l) => <a href={l.url} target="_blank" rel="noopener">{l.label}</a>)}
+      </p>
+    </div>
+  </article>
 
-    <main id="top">
-      <PandaWorld>
-        <div class="hero">
-          <p class="eyebrow">{site.tagline}</p>
-          <h1>{site.name}</h1>
-          <p class="lede">{site.intro}</p>
-          <div class="actions">
-            <a class="btn primary" href="#projects">See my projects</a>
-            <a class="btn" href={`mailto:${site.email}`}>Email me</a>
-          </div>
+  {quotes[0] && <QuoteBand quote={quotes[0]} />}
+
+  <section class="entry wide" id="projects" aria-labelledby="projects-h">
+    <div class="col">
+      <h2 class="entry-title" id="projects-h">projects</h2>
+      <p class="meta"><span class="ic" aria-hidden="true">▤</span> Hover a title to preview it, click to open it</p>
+    </div>
+    <Projects />
+  </section>
+
+  {quotes[1] && <QuoteBand quote={quotes[1]} />}
+
+  <article class="entry" id="experience">
+    <h2 class="entry-title">experience</h2>
+    <p class="meta"><span class="ic" aria-hidden="true">▸</span> Work, education and leadership</p>
+    <div class="entry-body">
+      {experience.map((e) => (
+        <div class="item">
+          <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
+          <div class="org">{e.org}</div>
+          <p>{e.detail}</p>
         </div>
-      </PandaWorld>
+      ))}
+      <h3 class="label">Education</h3>
+      {education.map((e) => (
+        <div class="item">
+          <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
+          <div class="org">{e.org}</div>
+          <p>{e.detail}</p>
+        </div>
+      ))}
+      <h3 class="label">Leadership</h3>
+      {leadership.map((e) => (
+        <div class="item">
+          <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
+          <div class="org">{e.org}</div>
+          <p>{e.detail}</p>
+        </div>
+      ))}
+    </div>
+  </article>
 
-      <!-- Content "sheet" that slides over the hero. Its top edge is a soft
-           membrane (SVG) that src/scripts/squish-scroll.ts bulges on scroll. -->
-      <div class="sheet">
-        <svg class="sheet-edge" viewBox="0 0 1000 80" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          <path d="M0,80 L0,56 L1000,56 L1000,80 Z" />
-        </svg>
+  <article class="entry" id="skills">
+    <h2 class="entry-title">skills &amp; awards</h2>
+    <p class="meta"><span class="ic" aria-hidden="true">✦</span> Tools I use and things I've won</p>
+    <div class="entry-body">
+      {skills.map((g) => (
+        <div class="skill-group">
+          <h3 class="label">{g.group}</h3>
+          <div class="tags">{g.items.map((t) => <span class="tag">{t}</span>)}</div>
+        </div>
+      ))}
+      <h3 class="label">Selected awards</h3>
+      <ul class="awards">{awards.map((a) => <li>{a}</li>)}</ul>
+    </div>
+  </article>
 
-        <Sections />
-      </div>
-    </main>
-
-    <footer>
-      <div class="wrap"><span>© {year} {site.name}</span><span>Built with Astro, hosted on Vercel</span></div>
-    </footer>
-    <script>
-      import { initSquishScroll } from "../scripts/squish-scroll";
-      import { initCursorRipple } from "../scripts/cursor-ripple";
-      initSquishScroll();
-      initCursorRipple();
-      // Solid header once the sheet has scrolled up to it
-      {
-        const nav = document.querySelector<HTMLElement>(".nav");
-        const sheetEl = document.querySelector<HTMLElement>(".sheet");
-        if (nav && sheetEl) {
-          let ticking = false;
-          const check = () => {
-            ticking = false;
-            nav.classList.toggle("is-solid", sheetEl.getBoundingClientRect().top <= nav.offsetHeight + 4);
-          };
-          addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(check); } }, { passive: true });
-          addEventListener("resize", check, { passive: true });
-          check();
-        }
-      }
-    </script>
-  </body>
-</html>
+  <article class="entry" id="contact">
+    <h2 class="entry-title">say hi</h2>
+    <p class="meta"><span class="ic" aria-hidden="true">✉</span> Internships, research, robots, collaborations</p>
+    <div class="entry-body">
+      <p class="big">Get in touch: <a href={`mailto:${site.email}`}>{site.email}</a></p>
+      <p class="links">
+        {site.links.map((l) => <a href={l.url} target="_blank" rel="noopener">{l.label} ↗</a>)}
+        <a href="/gallery">Gallery →</a>
+      </p>
+    </div>
+  </article>
+</Base>

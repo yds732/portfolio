@@ -6,6 +6,8 @@ export const site = {
   tagline: "MEng Engineering student at the University of Cambridge",
   intro:
     "I build robots, simulations and physical prototypes, from multi-robot fleets in NVIDIA Isaac Sim to acoustic resonators and Arduino gadgets. I have a strong interest in physical AI and want to work on robots that learn to act in the real world.",
+  // small line beside the name in the header
+  headerTag: "engineering student · robot builder",
   location: "Cambridge, UK",
   email: "ys732@cam.ac.uk",
   links: [
@@ -178,4 +180,35 @@ export const awards = [
   "BMO1 Merit (2023, 2025)",
   "Royal Society of Chemistry Olympiad Gold (2024)",
   "Golden Spanner Award (2024)",
+];
+
+// Quote spaces. The first one sits under the intro; add a second and it
+// appears after the projects. Swap the filler for your own any time.
+export type Quote = { text: string; by: string; link?: string };
+
+export const quotes: Quote[] = [
+  {
+    text: "What I cannot create, I do not understand.",
+    by: "Richard Feynman",
+  },
+];
+
+// Gallery page (/gallery). Put photos in public/gallery/ and set
+// src: "/gallery/name.jpg". Until then each entry shows a placeholder tile.
+// ratio is width / height (e.g. 4/5 portrait, 3/2 landscape).
+export type Photo = { src?: string; alt: string; ratio: number; tone: [string, string] };
+
+export const gallery: Photo[] = [
+  { alt: "Placeholder", ratio: 4 / 5, tone: ["#d9c7a3", "#8a7a5c"] },
+  { alt: "Placeholder", ratio: 3 / 2, tone: ["#a9c6cc", "#4f6f78"] },
+  { alt: "Placeholder", ratio: 1, tone: ["#e6d3c4", "#b0806b"] },
+  { alt: "Placeholder", ratio: 2 / 3, tone: ["#c9cfc0", "#6b765f"] },
+  { alt: "Placeholder", ratio: 4 / 5, tone: ["#f1dfb8", "#c59b55"] },
+  { alt: "Placeholder", ratio: 3 / 2, tone: ["#cfc6d6", "#6f6380"] },
+  { alt: "Placeholder", ratio: 1, tone: ["#bcd0d4", "#55747b"] },
+  { alt: "Placeholder", ratio: 4 / 5, tone: ["#e3cdb9", "#9b6e55"] },
+  { alt: "Placeholder", ratio: 3 / 2, tone: ["#d6d2c4", "#7e7867"] },
+  { alt: "Placeholder", ratio: 2 / 3, tone: ["#b9c8bd", "#5a6f60"] },
+  { alt: "Placeholder", ratio: 1, tone: ["#ecd9c0", "#a88660"] },
+  { alt: "Placeholder", ratio: 4 / 5, tone: ["#c6d3dc", "#5d7284"] },
 ];
