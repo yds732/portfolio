@@ -9,8 +9,8 @@ const title = `${site.name} · Engineering portfolio`;
 
 <Base title={title} description={`${site.name}: ${site.tagline}. Projects, experience and contact details.`}>
   <article class="entry" id="about">
-    <h2 class="entry-title">hello, I'm daphne</h2>
-    <p class="meta"><span class="ic" aria-hidden="true">◷</span> {site.tagline} <span class="dot">·</span> {site.location}</p>
+    <h2 class="entry-title">Hello, I'm Daphne</h2>
+    <p class="meta">{site.tagline} <span class="dot">·</span> {site.location}</p>
     <div class="entry-body">
       <p class="lede">{site.intro}</p>
       {about.map((p) => <p>{p}</p>)}
@@ -25,8 +25,8 @@ const title = `${site.name} · Engineering portfolio`;
 
   <section class="entry wide" id="projects" aria-labelledby="projects-h">
     <div class="col">
-      <h2 class="entry-title" id="projects-h">projects</h2>
-      <p class="meta"><span class="ic" aria-hidden="true">▤</span> Hover a title to preview it, click to open it</p>
+      <h2 class="entry-title" id="projects-h">Projects</h2>
+      <p class="meta">Hover a title to preview it, click to open it</p>
     </div>
     <Projects />
   </section>
@@ -34,8 +34,8 @@ const title = `${site.name} · Engineering portfolio`;
   {quotes[1] && <QuoteBand quote={quotes[1]} />}
 
   <article class="entry" id="experience">
-    <h2 class="entry-title">experience</h2>
-    <p class="meta"><span class="ic" aria-hidden="true">▸</span> Work, education and leadership</p>
+    <h2 class="entry-title">Experience</h2>
+    <p class="meta">Work, education and leadership</p>
     <div class="entry-body">
       {experience.map((e) => (
         <div class="item">
@@ -64,8 +64,8 @@ const title = `${site.name} · Engineering portfolio`;
   </article>
 
   <article class="entry" id="skills">
-    <h2 class="entry-title">skills &amp; awards</h2>
-    <p class="meta"><span class="ic" aria-hidden="true">✦</span> Tools I use and things I've won</p>
+    <h2 class="entry-title">Skills &amp; awards</h2>
+    <p class="meta">Tools I use and things I've won</p>
     <div class="entry-body">
       {skills.map((g) => (
         <div class="skill-group">
@@ -79,8 +79,8 @@ const title = `${site.name} · Engineering portfolio`;
   </article>
 
   <article class="entry" id="contact">
-    <h2 class="entry-title">say hi</h2>
-    <p class="meta"><span class="ic" aria-hidden="true">✉</span> Internships, research, robots, collaborations</p>
+    <h2 class="entry-title">Say hello</h2>
+    <p class="meta">Internships, research, robots, collaborations</p>
     <div class="entry-body">
       <p class="big">Get in touch: <a href={`mailto:${site.email}`}>{site.email}</a></p>
       <p class="links">

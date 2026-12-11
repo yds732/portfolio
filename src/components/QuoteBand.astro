@@ -1,5 +1,5 @@
 ---
-// A full-width dark band with rough painted edges holding one quote.
+// A full-width dark band holding one quote.
 // Quotes live in src/data/site.ts (`quotes`).
 import type { Quote } from "../data/site";
 interface Props { quote: Quote }
@@ -7,7 +7,6 @@ const { quote } = Astro.props;
 ---
 
 <aside class="quote-band" aria-label="Quote">
-  <span class="quote-paint" aria-hidden="true"></span>
   <figure class="col">
     <blockquote><p>{quote.text}</p></blockquote>
     <figcaption>
@@ -18,33 +17,31 @@ const { quote } = Astro.props;
 
 <style>
   .quote-band {
-    position: relative;
-    margin: 72px 0;
-    padding: 72px 0 64px;
-    color: #f7f1df;
-    isolation: isolate;
+    margin: 80px 0;
+    padding: 84px 0 76px;
+    color: var(--on-dark);
+    background:
+      radial-gradient(120% 140% at 85% 0%, color-mix(in srgb, var(--copper) 32%, transparent), transparent 55%),
+      linear-gradient(135deg, var(--ink-2), var(--ink));
+    border-block: 3px solid var(--caramel);
   }
-  .quote-paint {
-    position: absolute; inset: 0 -20px; z-index: -1;
-    background: #1f4f58;
-    background-image:
-      radial-gradient(ellipse at 20% 30%, rgb(255 255 255 / .06), transparent 60%),
-      radial-gradient(ellipse at 80% 70%, rgb(0 0 0 / .18), transparent 55%);
-    filter: url(#rough-fine);
-  }
-  figure { margin-block: 0; position: relative; }
-  blockquote { margin: 0; padding-left: 52px; position: relative; }
+  figure { margin-block: 0; }
+  blockquote { margin: 0; padding-left: 64px; position: relative; }
   blockquote::before {
     content: "“";
-    position: absolute; left: 0; top: -14px;
-    font-family: Georgia, "Times New Roman", serif; font-size: 84px; line-height: 1; font-weight: 700;
-    color: #f9b341;
+    position: absolute; left: -4px; top: -26px;
+    font-family: var(--serif); font-size: 120px; line-height: 1; font-weight: 700;
+    color: var(--caramel);
   }
   blockquote p {
     margin: 0;
-    font-size: clamp(21px, 2.4vw, 26px); line-height: 1.45; font-style: italic;
+    font-family: var(--serif); font-style: italic; font-weight: 450;
+    font-size: clamp(26px, 3.4vw, 38px); line-height: 1.3; letter-spacing: -0.005em;
     text-wrap: balance;
   }
-  figcaption { margin-top: 22px; padding-left: 52px; font-size: 17px; color: #cfe7eb; }
-  figcaption a, figcaption cite { color: #8acbd6; font-style: normal; }
+  figcaption {
+    margin-top: 26px; padding-left: 64px;
+    font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: var(--slate-light);
+  }
+  figcaption a, figcaption cite { color: var(--caramel); font-style: normal; text-decoration: none; }
 </style>

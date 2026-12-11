@@ -199,16 +199,16 @@ export const quotes: Quote[] = [
 export type Photo = { src?: string; alt: string; ratio: number; tone: [string, string] };
 
 export const gallery: Photo[] = [
-  { alt: "Placeholder", ratio: 4 / 5, tone: ["#d9c7a3", "#8a7a5c"] },
-  { alt: "Placeholder", ratio: 3 / 2, tone: ["#a9c6cc", "#4f6f78"] },
-  { alt: "Placeholder", ratio: 1, tone: ["#e6d3c4", "#b0806b"] },
-  { alt: "Placeholder", ratio: 2 / 3, tone: ["#c9cfc0", "#6b765f"] },
-  { alt: "Placeholder", ratio: 4 / 5, tone: ["#f1dfb8", "#c59b55"] },
-  { alt: "Placeholder", ratio: 3 / 2, tone: ["#cfc6d6", "#6f6380"] },
-  { alt: "Placeholder", ratio: 1, tone: ["#bcd0d4", "#55747b"] },
-  { alt: "Placeholder", ratio: 4 / 5, tone: ["#e3cdb9", "#9b6e55"] },
-  { alt: "Placeholder", ratio: 3 / 2, tone: ["#d6d2c4", "#7e7867"] },
-  { alt: "Placeholder", ratio: 2 / 3, tone: ["#b9c8bd", "#5a6f60"] },
-  { alt: "Placeholder", ratio: 1, tone: ["#ecd9c0", "#a88660"] },
-  { alt: "Placeholder", ratio: 4 / 5, tone: ["#c6d3dc", "#5d7284"] },
+  { alt: "Placeholder", ratio: 4 / 5, tone: ["#c98a55", "#7a3f16"] },
+  { alt: "Placeholder", ratio: 3 / 2, tone: ["#8fa2bd", "#3c4a5c"] },
+  { alt: "Placeholder", ratio: 1, tone: ["#efc57a", "#b0602a"] },
+  { alt: "Placeholder", ratio: 2 / 3, tone: ["#d9c7b2", "#8a7663"] },
+  { alt: "Placeholder", ratio: 4 / 5, tone: ["#6f84a3", "#1e2733"] },
+  { alt: "Placeholder", ratio: 3 / 2, tone: ["#e3a85a", "#8a4519"] },
+  { alt: "Placeholder", ratio: 1, tone: ["#b7c4d6", "#4a5868"] },
+  { alt: "Placeholder", ratio: 4 / 5, tone: ["#d4a77c", "#6b4126"] },
+  { alt: "Placeholder", ratio: 3 / 2, tone: ["#ece0d1", "#a8957f"] },
+  { alt: "Placeholder", ratio: 2 / 3, tone: ["#7d8fa6", "#2f3c4c"] },
+  { alt: "Placeholder", ratio: 1, tone: ["#f0b85a", "#a0521d"] },
+  { alt: "Placeholder", ratio: 4 / 5, tone: ["#a9b6c6", "#56657a"] },
 ];
