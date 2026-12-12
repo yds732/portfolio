@@ -18,6 +18,7 @@
   --slate: #6f84a3;       /* Unstable, more saturated */
   --slate-light: #b7c4d6;
   --nevada: #4a5868;
+  --mellow: #e6c08a;      /* softened Rich Caramel: header band and bottom bar */
   --ink: #1e2733;         /* deepest Nevada: header card, quote band, menu */
   --ink-2: #2f3c4c;
   --on-dark: #f6efe6;
@@ -67,8 +68,8 @@ a { color: inherit; }
 .masthead {
   position: relative; height: clamp(190px, 26vw, 270px);
   background:
-    radial-gradient(90% 160% at 100% 0%, rgb(255 236 200 / .45), transparent 60%),
-    linear-gradient(120deg, #e8952a, var(--caramel) 55%, #f6be5c);
+    radial-gradient(90% 160% at 100% 0%, rgb(255 246 230 / .35), transparent 60%),
+    linear-gradient(120deg, #dcae72, var(--mellow) 55%, #ecd0a2);
 }
 .masthead .band { display: none; }
 .card {
@@ -176,24 +177,24 @@ a { color: inherit; }
 }
 
 /* ---------- Footer + bottom menu bar ---------- */
-.foot { margin-top: 64px; padding: 28px 0 32px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+.foot { margin-top: 64px; padding: 28px 0 32px; color: var(--ink-2); font-size: 14px; background: var(--mellow); }
 .foot .col { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 
 .menubar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
   height: var(--menubar); display: flex; align-items: center; justify-content: center;
-  background: color-mix(in srgb, var(--ink) 94%, transparent);
+  background: color-mix(in srgb, var(--mellow) 96%, transparent);
   backdrop-filter: blur(10px);
-  border-top: 2px solid var(--copper);
+  border-top: 1px solid #d2a86c;
 }
 .menubar ul {
   display: flex; gap: clamp(16px, 3.2vw, 34px); list-style: none; margin: 0; padding: 0 16px;
   overflow-x: auto; scrollbar-width: none;
   font-size: 12.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase;
 }
-.menubar a { color: var(--slate-light); text-decoration: none; white-space: nowrap; padding: 6px 0; border-bottom: 1px solid transparent; }
-.menubar a:hover { color: var(--on-dark); }
-.menubar a[aria-current="page"] { color: var(--caramel); border-bottom-color: var(--caramel); }
+.menubar a { color: var(--ink-2); text-decoration: none; white-space: nowrap; padding: 6px 0; border-bottom: 1px solid transparent; }
+.menubar a:hover { color: var(--copper-deep); }
+.menubar a[aria-current="page"] { color: var(--copper-deep); border-bottom-color: var(--copper-deep); }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

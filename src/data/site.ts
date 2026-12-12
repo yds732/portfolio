@@ -218,25 +218,44 @@ export const quotes: Quote[] = [
   },
 ];
 
-// Gallery page (/gallery). Put photos in public/gallery/ and set
-// src: "/gallery/name.jpg". Until then each entry shows a placeholder tile.
-// ratio is width / height (e.g. 4/5 portrait, 3/2 landscape).
-export type Photo = { src?: string; alt: string; ratio: number; tone: [string, string] };
+// Gallery page (/gallery). Put photos in public/gallery/ and add a line here.
+// ratio is width / height. For a video, `src` is its still and `video` the MP4;
+// it plays silently on a loop. Leave out `src` to show a placeholder tile.
+export type Photo = { src?: string; video?: string; alt: string; ratio: number; tone?: [string, string] };
 
 export const gallery: Photo[] = [
-  { src: "/awards/edux-demo.jpg", alt: "Demoing ECHO in VR at the EduX Hackathon", ratio: 3 / 2, tone: ["#c98a55", "#7a3f16"] },
-  { src: "/awards/edux-trophy.jpg", alt: "2026 UK EduX Hackathon Champion trophy", ratio: 1165 / 1800, tone: ["#c98a55", "#7a3f16"] },
-  { src: "/awards/edux-team.jpg", alt: "With a teammate at the EduX Hackathon", ratio: 3 / 2, tone: ["#c98a55", "#7a3f16"] },
-  { alt: "Placeholder", ratio: 4 / 5, tone: ["#c98a55", "#7a3f16"] },
-  { alt: "Placeholder", ratio: 3 / 2, tone: ["#8fa2bd", "#3c4a5c"] },
-  { alt: "Placeholder", ratio: 1, tone: ["#efc57a", "#b0602a"] },
-  { alt: "Placeholder", ratio: 2 / 3, tone: ["#d9c7b2", "#8a7663"] },
-  { alt: "Placeholder", ratio: 4 / 5, tone: ["#6f84a3", "#1e2733"] },
-  { alt: "Placeholder", ratio: 3 / 2, tone: ["#e3a85a", "#8a4519"] },
-  { alt: "Placeholder", ratio: 1, tone: ["#b7c4d6", "#4a5868"] },
-  { alt: "Placeholder", ratio: 4 / 5, tone: ["#d4a77c", "#6b4126"] },
-  { alt: "Placeholder", ratio: 3 / 2, tone: ["#ece0d1", "#a8957f"] },
-  { alt: "Placeholder", ratio: 2 / 3, tone: ["#7d8fa6", "#2f3c4c"] },
-  { alt: "Placeholder", ratio: 1, tone: ["#f0b85a", "#a0521d"] },
-  { alt: "Placeholder", ratio: 4 / 5, tone: ["#a9b6c6", "#56657a"] },
+  { src: "/gallery/g01.jpg", alt: "Glazed ceramic cups", ratio: 1200 / 1600 },
+  { src: "/gallery/g02.jpg", alt: "MEDEA set piece in the workshop", ratio: 1600 / 1200 },
+  { src: "/gallery/g03.jpg", alt: "Painted panel", ratio: 1200 / 1600 },
+  { src: "/gallery/g04.jpg", alt: "Truss model on a workbench", ratio: 1600 / 1200 },
+  { src: "/gallery/g05.jpg", alt: "Theatre stage set", ratio: 1600 / 1200 },
+  { src: "/gallery/g06.jpg", alt: "Tray of bakes", ratio: 1600 / 1200 },
+  { src: "/gallery/g07.jpg", alt: "Steel truss structures", ratio: 1200 / 1600 },
+  { src: "/gallery/g08.jpg", alt: "Stage under blue light", ratio: 1200 / 1600 },
+  { src: "/gallery/g09.jpg", alt: "Freshly thrown pots", ratio: 1200 / 1600 },
+  { src: "/gallery/g10.jpg", alt: "Bowl of food", ratio: 1200 / 1600 },
+  { src: "/gallery/g11.jpg", alt: "Holding a freshly thrown bowl", ratio: 1200 / 1600 },
+  { src: "/gallery/g12.jpg", alt: "Pots drying on a table", ratio: 1600 / 1200 },
+  { src: "/gallery/g13.jpg", alt: "Lunch spread", ratio: 1600 / 1200 },
+  { src: "/gallery/g14.jpg", alt: "Pastries on a cooling rack", ratio: 900 / 1600 },
+  { src: "/gallery/g15.jpg", alt: "Dog eyeing breakfast", ratio: 1200 / 1600 },
+  { src: "/gallery/g16.jpg", alt: "Bamboo forest", ratio: 1600 / 901 },
+  { src: "/gallery/g17.jpg", alt: "Waving on a train", ratio: 1600 / 1067 },
+  { src: "/gallery/g18.jpg", alt: "Red bridge over a river", ratio: 1600 / 901 },
+  { src: "/gallery/g19.jpg", alt: "Wooden prayer plaques", ratio: 1600 / 1067 },
+  { src: "/gallery/g20.jpg", alt: "Festival float and street clock", ratio: 1600 / 1067 },
+  { src: "/gallery/g21.jpg", alt: "On a rowing boat", ratio: 1200 / 1600 },
+  { src: "/gallery/g22.jpg", alt: "Sitting in an arched window", ratio: 1200 / 1600 },
+  { src: "/gallery/g23.jpg", alt: "Porridge with fruit", ratio: 1200 / 1600 },
+  { src: "/gallery/g24.jpg", video: "/gallery/g24.mp4", alt: "Sunset from a train window", ratio: 9 / 16 },
+  { src: "/gallery/g25.jpg", alt: "Building a set flat", ratio: 900 / 1600 },
+  { src: "/gallery/g26.jpg", alt: "Building a set", ratio: 1440 / 1080 },
+  { src: "/gallery/g27.jpg", alt: "Set construction", ratio: 1600 / 1200 },
+  { src: "/gallery/g28.jpg", alt: "Painted backdrop", ratio: 1024 / 768 },
+  { src: "/gallery/g29.jpg", alt: "Berry layer cake", ratio: 1200 / 1600 },
+  { src: "/gallery/g30.jpg", alt: "Team at a hackathon table", ratio: 1600 / 1067 },
+  { src: "/gallery/g31.jpg", video: "/gallery/g31.mp4", alt: "Throwing on the wheel", ratio: 9 / 16 },
+  { src: "/awards/edux-demo.jpg", alt: "Demoing ECHO in VR at the EduX Hackathon", ratio: 3 / 2 },
+  { src: "/awards/edux-trophy.jpg", alt: "2026 UK EduX Hackathon Champion trophy", ratio: 1165 / 1800 },
+  { src: "/awards/edux-team.jpg", alt: "With a teammate at the EduX Hackathon", ratio: 3 / 2 },
 ];
