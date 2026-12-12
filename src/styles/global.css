@@ -67,8 +67,8 @@ a { color: inherit; }
 .masthead {
   position: relative; height: clamp(190px, 26vw, 270px);
   background:
-    radial-gradient(90% 160% at 100% 0%, color-mix(in srgb, var(--caramel) 55%, transparent), transparent 60%),
-    linear-gradient(120deg, var(--copper-deep), var(--copper) 55%, #c77a35);
+    radial-gradient(90% 160% at 100% 0%, rgb(255 236 200 / .45), transparent 60%),
+    linear-gradient(120deg, #e8952a, var(--caramel) 55%, #f6be5c);
 }
 .masthead .band { display: none; }
 .card {
@@ -77,19 +77,19 @@ a { color: inherit; }
   display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 14px;
   padding: 0 clamp(20px, 3.4vw, 36px) clamp(20px, 2.8vw, 32px);
   text-decoration: none; color: var(--on-dark);
-  background: linear-gradient(160deg, var(--ink-2), var(--ink) 70%);
+  background: linear-gradient(160deg, #7d93b3, var(--slate) 45%, #586d8c);
   border-radius: 0 0 18px 18px;
-  box-shadow: 0 24px 50px -28px rgb(20 14 8 / .55);
+  box-shadow: 0 24px 50px -28px rgb(60 30 0 / .55);
 }
 .card-title {
   font-family: var(--serif); font-weight: 600;
   font-size: clamp(36px, 6.2vw, 68px); line-height: 1; letter-spacing: -0.015em;
 }
-.card-title i { font-style: normal; color: var(--caramel); letter-spacing: .02em; }
+.card-title i { font-style: normal; color: #ffc766; letter-spacing: .02em; }
 .card-rule { display: none; }
 .card-tag {
   font-size: clamp(11px, 1.2vw, 13px); font-weight: 500; letter-spacing: .22em; text-transform: uppercase;
-  color: var(--slate-light);
+  color: rgb(246 239 230 / .85);
 }
 .card:hover .card-title i { color: var(--on-dark); }
 .card:focus-visible { outline: 2px solid var(--caramel); outline-offset: -6px; }
