@@ -1,0 +1,448 @@
+---
+// A rotary telephone dial used as the Gallery filter.
+// Put a finger in a hole, drag it clockwise to the metal finger stop and let go:
+// the wheel spins back at a governed speed, clicking once per number like a real
+// dial, and the filter for that number is chosen. Keyboard: Tab to a hole and
+// press Enter, or press 1–6 while the dial has focus. Hovering or focusing a hole
+// pulls out a technical callout with the filter's name.
+//
+// The dial emits `dial:select` (detail: { id }) on document; listen for
+// `dial:set` (detail: { id }) to mark a choice made elsewhere (e.g. from #links).
+interface Props {
+  options: { id: string; label: string; count: number }[];
+}
+const { options } = Astro.props;
+
+// Geometry (SVG units). Angles in degrees, 0 = 3 o'clock, clockwise positive.
+const W = 680, H = 400;
+const cx = 340, cy = 214;
+const R_PLATE = 156, R_WHEEL = 146, R_HOLES = 104, R_HOLE = 23, R_CAP = 58;
+const STOP = 62; // finger stop position
+const STEP = 30; // degrees between holes, as on a real dial
+const holes = options.map((o, i) => {
+  const n = i + 1;
+  const a = STOP - STEP * (n + 1); // rest angle of hole n
+  const rad = (a * Math.PI) / 180;
+  return { ...o, n, a, x: cx + R_HOLES * Math.cos(rad), y: cy + R_HOLES * Math.sin(rad), travel: STEP * (n + 1) };
+});
+// Wheel: a disc with the holes cut out (evenodd)
+const circle = (x: number, y: number, r: number) =>
+  `M${x - r},${y}a${r},${r} 0 1,0 ${r * 2},0a${r},${r} 0 1,0 ${-r * 2},0Z`;
+const wheelPath = [circle(cx, cy, R_WHEEL), ...holes.map((h) => circle(h.x, h.y, R_HOLE))].join("");
+const stopRad = (STOP * Math.PI) / 180;
+const sx = cx + (R_WHEEL + 4) * Math.cos(stopRad), sy = cy + (R_WHEEL + 4) * Math.sin(stopRad);
+---
+
+<div class="dial" data-dial data-cx={cx} data-cy={cy} data-step={STEP}>
+  <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Rotary dial: dial a number to filter the gallery" data-svg>
+    <defs>
+      <radialGradient id="dial-plate" cx="40%" cy="35%" r="75%">
+        <stop offset="0" stop-color="#f8f1e7" />
+        <stop offset="1" stop-color="#e7d8c4" />
+      </radialGradient>
+      <linearGradient id="dial-wheel" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#8b9fbd" />
+        <stop offset=".55" stop-color="#6f84a3" />
+        <stop offset="1" stop-color="#55698a" />
+      </linearGradient>
+      <radialGradient id="dial-cap" cx="45%" cy="40%" r="70%">
+        <stop offset="0" stop-color="#fbf5ec" />
+        <stop offset="1" stop-color="#eadcc8" />
+      </radialGradient>
+      <filter id="dial-shadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#5a3b12" flood-opacity=".22" />
+      </filter>
+    </defs>
+
+    <!-- Base plate with the numbers that show through the holes -->
+    <circle cx={cx} cy={cy} r={R_PLATE} fill="url(#dial-plate)" stroke="#d2a86c" stroke-width="2" filter="url(#dial-shadow)" />
+    <circle cx={cx} cy={cy} r={R_PLATE - 8} fill="none" stroke="#e0c9a6" stroke-width="1" stroke-dasharray="2 5" />
+    {holes.map((h) => (
+      <g class="dial-num" data-num={h.n}>
+        <circle cx={h.x} cy={h.y} r={R_HOLE - 3} class="dial-num-bg" />
+        <text x={h.x} y={h.y} dy=".36em" text-anchor="middle">{h.n}</text>
+      </g>
+    ))}
+
+    <!-- The rotating finger wheel -->
+    <g data-wheel>
+      <path d={wheelPath} fill="url(#dial-wheel)" fill-rule="evenodd" stroke="#4d607e" stroke-width="1.2" />
+      {holes.map((h) => (
+        <circle cx={h.x} cy={h.y} r={R_HOLE} fill="none" stroke="#45577300" stroke-width="0" class="dial-rim" />
+      ))}
+      <circle cx={cx} cy={cy} r={R_WHEEL - 6} fill="none" stroke="rgb(255 255 255 / .18)" stroke-width="1" />
+      <!-- Center card -->
+      <circle cx={cx} cy={cy} r={R_CAP} fill="url(#dial-cap)" stroke="#c9a46e" stroke-width="1.5" />
+      <circle cx={cx} cy={cy} r={R_CAP - 7} fill="none" stroke="#d8c3a2" stroke-width=".8" />
+      {/* hit areas for each hole (rotate with the wheel) */}
+      {holes.map((h) => (
+        <circle
+          cx={h.x} cy={h.y} r={R_HOLE + 2}
+          class="dial-hole"
+          data-hole={h.n}
+          data-id={h.id}
+          data-label={h.label}
+          data-angle={h.a}
+          data-travel={h.travel}
+          tabindex="0"
+          role="button"
+          aria-pressed="false"
+          aria-label={`Dial ${h.n}: ${h.label} (${h.count})`}
+        />
+      ))}
+    </g>
+
+    <!-- Center label doesn't rotate (like the paper card on a real phone) -->
+    <g class="dial-cap-text" aria-hidden="true">
+      <text x={cx} y={cy - 12} text-anchor="middle" class="cap-small">FILTER</text>
+      <text x={cx} y={cy + 9} text-anchor="middle" class="cap-big" data-cap>ALL</text>
+      <text x={cx} y={cy + 27} text-anchor="middle" class="cap-small" data-cap-count></text>
+    </g>
+
+    <!-- Finger stop -->
+    <g class="dial-stop" aria-hidden="true">
+      <path d={`M${cx + (R_HOLES - 8) * Math.cos(stopRad)},${cy + (R_HOLES - 8) * Math.sin(stopRad)} L${sx},${sy}`} stroke="#8a4519" stroke-width="7" stroke-linecap="round" />
+      <path d={`M${cx + (R_HOLES - 8) * Math.cos(stopRad)},${cy + (R_HOLES - 8) * Math.sin(stopRad)} L${sx},${sy}`} stroke="#c98a55" stroke-width="2.5" stroke-linecap="round" />
+    </g>
+
+    <!-- Technical callout (positioned by script) -->
+    <g class="dial-callout" data-callout aria-hidden="true">
+      <circle r="2.6" data-c-dot />
+      <polyline fill="none" data-c-line />
+      <line data-c-tick />
+      <text data-c-title class="c-title"></text>
+      <text data-c-sub class="c-sub"></text>
+    </g>
+  </svg>
+
+  <div class="dial-foot">
+    <p class="dial-hint">Drag a number round to the stop and let go</p>
+    <button type="button" class="dial-sound" data-sound aria-pressed="true" aria-label="Dial sound">
+      <span aria-hidden="true">♪</span> Sound on
+    </button>
+  </div>
+  <p class="sr-only" aria-live="polite" data-live></p>
+</div>
+
+<style>
+  .dial { width: min(560px, 100%); margin: -36px auto 28px; user-select: none; -webkit-user-select: none; }
+  .dial svg { width: 100%; height: auto; display: block; overflow: visible; touch-action: none; }
+  .dial-num-bg { fill: #f3e7d6; stroke: #e2cfb2; stroke-width: 1; transition: fill .25s ease; }
+  .dial-num text { font-family: var(--serif); font-size: 21px; font-weight: 600; fill: var(--ink); }
+  .dial-num.is-on .dial-num-bg { fill: var(--mellow); stroke: #c99a5c; }
+  .dial-hole { fill: transparent; cursor: grab; outline: none; }
+  .dial.is-dragging .dial-hole { cursor: grabbing; }
+  .dial-hole:focus-visible { stroke: var(--copper-deep); stroke-width: 2.5; stroke-dasharray: 4 3; }
+  .dial-cap-text { pointer-events: none; }
+  .cap-small { font-family: var(--mono); font-size: 8.5px; letter-spacing: .22em; fill: var(--muted); }
+  .cap-big { font-family: var(--serif); font-size: 16px; font-weight: 600; fill: var(--ink); letter-spacing: .02em; }
+
+  .dial-callout { pointer-events: none; opacity: 0; transition: opacity .15s ease; }
+  .dial-callout.is-on { opacity: 1; }
+  .dial-callout [data-c-line], .dial-callout [data-c-tick] { stroke: var(--ink-2); stroke-width: 1; }
+  .dial-callout [data-c-dot] { fill: var(--copper); }
+  .dial-callout .c-title { font-family: var(--mono); font-size: 12px; letter-spacing: .18em; fill: var(--ink); text-transform: uppercase; }
+  .dial-callout .c-sub { font-family: var(--mono); font-size: 9px; letter-spacing: .16em; fill: var(--copper-deep); }
+  .dial-callout.is-on [data-c-line] { animation: c-draw .32s cubic-bezier(.3,.7,.2,1) both; }
+  .dial-callout.is-on .c-title, .dial-callout.is-on .c-sub { animation: c-fade .25s ease .22s both; }
+  @keyframes c-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+  @keyframes c-fade { from { opacity: 0; } }
+
+  .dial-foot { display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
+  .dial-hint { margin: 0; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .dial-sound {
+    all: unset; cursor: pointer; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--copper-deep); padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px;
+  }
+  .dial-sound[aria-pressed="false"] { color: var(--muted); }
+  .dial-sound:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    .dial-callout.is-on [data-c-line], .dial-callout.is-on .c-title, .dial-callout.is-on .c-sub { animation: none; }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-dial]");
+  if (root) initDial(root);
+
+  function initDial(root: HTMLElement) {
+    const svg = root.querySelector<SVGSVGElement>("[data-svg]")!;
+    const wheel = root.querySelector<SVGGElement>("[data-wheel]")!;
+    const holes = [...root.querySelectorAll<SVGCircleElement>(".dial-hole")];
+    const nums = [...root.querySelectorAll<SVGGElement>(".dial-num")];
+    const cap = root.querySelector<SVGTextElement>("[data-cap]")!;
+    const capCount = root.querySelector<SVGTextElement>("[data-cap-count]")!;
+    const live = root.querySelector<HTMLElement>("[data-live]")!;
+    const callout = root.querySelector<SVGGElement>("[data-callout]")!;
+    const soundBtn = root.querySelector<HTMLButtonElement>("[data-sound]")!;
+    const cx = +root.dataset.cx!, cy = +root.dataset.cy!, STEP = +root.dataset.step!;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const counts = new Map<string, string>();
+    holes.forEach((h) => counts.set(h.dataset.id!, (h.getAttribute("aria-label")!.match(/\((\d+)\)$/) || [])[1] ?? ""));
+
+    // ---------- Sound (synthesised; starts on first interaction) ----------
+    let ctx: AudioContext | null = null;
+    let master: GainNode | null = null;
+    let noise: AudioBuffer | null = null;
+    let soundOn = localStorage.getItem("dial-sound") !== "off";
+    const syncSoundBtn = () => {
+      soundBtn.setAttribute("aria-pressed", String(soundOn));
+      soundBtn.lastChild!.textContent = soundOn ? " Sound on" : " Sound off";
+    };
+    syncSoundBtn();
+    soundBtn.addEventListener("click", () => {
+      soundOn = !soundOn;
+      localStorage.setItem("dial-sound", soundOn ? "on" : "off");
+      syncSoundBtn();
+      if (!soundOn) stopWhirr();
+    });
+    function audio() {
+      if (!soundOn) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || (window as any).webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = 0.55;
+        master.connect(ctx.destination);
+        noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.05), ctx.sampleRate);
+        const d = noise.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    }
+    /** A short mechanical click: filtered noise plus a tiny tonal knock. */
+    function click(vol: number, freq: number) {
+      const c = audio();
+      if (!c || !master || !noise) return;
+      const t = c.currentTime;
+      const src = c.createBufferSource();
+      src.buffer = noise;
+      const bp = c.createBiquadFilter();
+      bp.type = "bandpass"; bp.frequency.value = freq; bp.Q.value = 3.5;
+      const g = c.createGain();
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.035);
+      src.connect(bp).connect(g).connect(master);
+      src.start(t); src.stop(t + 0.05);
+      const o = c.createOscillator();
+      o.type = "triangle"; o.frequency.setValueAtTime(freq * 0.42, t); o.frequency.exponentialRampToValueAtTime(freq * 0.25, t + 0.02);
+      const og = c.createGain();
+      og.gain.setValueAtTime(vol * 0.35, t);
+      og.gain.exponentialRampToValueAtTime(0.0008, t + 0.025);
+      o.connect(og).connect(master);
+      o.start(t); o.stop(t + 0.03);
+    }
+    // The governor's whirr while the wheel returns
+    let whirr: { o1: OscillatorNode; o2: OscillatorNode; g: GainNode; lfo: OscillatorNode } | null = null;
+    function startWhirr() {
+      const c = audio();
+      if (!c || !master || whirr) return;
+      const t = c.currentTime;
+      const o1 = c.createOscillator(); o1.type = "sawtooth"; o1.frequency.value = 62;
+      const o2 = c.createOscillator(); o2.type = "square"; o2.frequency.value = 124.5;
+      const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 520; lp.Q.value = 0.8;
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.05);
+      const lfo = c.createOscillator(); lfo.frequency.value = 22;
+      const lfoG = c.createGain(); lfoG.gain.value = 0.018;
+      lfo.connect(lfoG).connect(g.gain);
+      o1.connect(lp); o2.connect(lp); lp.connect(g).connect(master);
+      o1.start(t); o2.start(t); lfo.start(t);
+      whirr = { o1, o2, g, lfo };
+    }
+    function stopWhirr() {
+      if (!whirr || !ctx) return;
+      const t = ctx.currentTime, w = whirr;
+      w.g.gain.cancelScheduledValues(t);
+      w.g.gain.setValueAtTime(w.g.gain.value, t);
+      w.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      [w.o1, w.o2, w.lfo].forEach((o) => o.stop(t + 0.08));
+      whirr = null;
+    }
+
+    // ---------- Physics ----------
+    let rot = 0;          // current wheel rotation, degrees clockwise
+    let target = 0;       // where the finger wants the wheel
+    let vel = 0;          // return speed, deg/s
+    let mode: "idle" | "drag" | "auto" | "return" | "settle" = "idle";
+    let active: SVGCircleElement | null = null;
+    let travel = 0;       // max rotation for the active hole
+    let reached = false;
+    let settleT = 0;
+    let lastTick = 0;     // last whole step crossed (for clicks)
+    let raf = 0, lastT = 0;
+    const GOVERNOR = 330;  // deg/s, about ten clicks a second like a real dial
+
+    const setRot = (r: number) => wheel.setAttribute("transform", `rotate(${r.toFixed(2)} ${cx} ${cy})`);
+
+    function loop(t: number) {
+      const dt = Math.min(0.05, (t - (lastT || t)) / 1000);
+      lastT = t;
+      if (mode === "drag" || mode === "auto") {
+        // follow the finger with a stiff spring
+        rot += (target - rot) * Math.min(1, dt * 28);
+        const step = Math.floor(rot / STEP + 0.0001);
+        if (step > lastTick) { click(0.12, 3200); lastTick = step; }
+        if (step < lastTick) lastTick = step;
+        if (!reached && rot >= travel - 1.5) { reached = true; click(0.5, 1300); }
+      } else if (mode === "return") {
+        vel += (GOVERNOR - vel) * Math.min(1, dt * 14);
+        rot -= vel * dt;
+        const step = Math.floor(rot / STEP + 0.0001);
+        if (step < lastTick && rot > 0) { click(0.34, 1900); lastTick = step; }
+        if (rot <= 0) {
+          rot = 0; mode = "settle"; settleT = 0; vel = 0;
+          stopWhirr();
+          click(0.55, 900);
+        }
+      } else if (mode === "settle") {
+        // tiny recoil off the rest pin
+        settleT += dt;
+        rot = 2.4 * Math.exp(-settleT * 14) * Math.abs(Math.sin(settleT * 34));
+        if (settleT > 0.35) { rot = 0; mode = "idle"; }
+      }
+      setRot(rot);
+      if (mode !== "idle") raf = requestAnimationFrame(loop);
+      else { raf = 0; lastT = 0; }
+    }
+    const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+
+    function release() {
+      root.classList.remove("is-dragging");
+      if (reached && active) choose(active.dataset.id!, true);
+      if (rot < 0.5) { rot = 0; mode = "idle"; setRot(0); return; }
+      mode = reduce ? "return" : "return";
+      vel = 0;
+      lastTick = Math.floor(rot / STEP + 0.0001);
+      startWhirr();
+      kick();
+    }
+
+    // Pointer: grab a hole, drag clockwise
+    const angleAt = (e: PointerEvent) => {
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX; pt.y = e.clientY;
+      const p = pt.matrixTransform(svg.getScreenCTM()!.inverse());
+      return (Math.atan2(p.y - cy, p.x - cx) * 180) / Math.PI;
+    };
+    let prevA = 0, acc = 0;
+    holes.forEach((h) => {
+      h.addEventListener("pointerdown", (e) => {
+        if (mode !== "idle" && mode !== "settle") return;
+        e.preventDefault();
+        audio();
+        active = h;
+        travel = +h.dataset.travel!;
+        reached = false;
+        acc = 0; prevA = angleAt(e);
+        lastTick = 0; target = rot = 0;
+        mode = "drag";
+        root.classList.add("is-dragging");
+        hideCallout();
+        h.setPointerCapture(e.pointerId);
+        kick();
+      });
+      h.addEventListener("pointermove", (e) => {
+        if (mode !== "drag" || active !== h) return;
+        const a = angleAt(e);
+        let d = a - prevA;
+        if (d > 180) d -= 360;
+        if (d < -180) d += 360;
+        prevA = a;
+        acc = Math.max(0, Math.min(travel, acc + d));
+        target = acc;
+      });
+      const up = () => { if (mode === "drag" && active === h) release(); };
+      h.addEventListener("pointerup", up);
+      h.addEventListener("pointercancel", up);
+      h.addEventListener("lostpointercapture", up);
+
+      // Callout on hover / focus
+      h.addEventListener("pointerenter", (e) => { if (mode === "idle" && e.pointerType === "mouse") showCallout(h); });
+      h.addEventListener("pointerleave", () => { if (document.activeElement !== h) hideCallout(); });
+      h.addEventListener("focus", () => { if (mode === "idle") showCallout(h); });
+      h.addEventListener("blur", hideCallout);
+      h.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); autoDial(h); }
+      });
+    });
+    root.addEventListener("keydown", (e) => {
+      const n = parseInt(e.key, 10);
+      const h = holes.find((x) => +x.dataset.hole! === n);
+      if (h) { e.preventDefault(); h.focus(); autoDial(h); }
+    });
+
+    /** Keyboard (and #link) dialing: wind to the stop, then let go. */
+    function autoDial(h: SVGCircleElement) {
+      if (mode !== "idle" && mode !== "settle") return;
+      audio();
+      hideCallout();
+      if (reduce) { choose(h.dataset.id!, true); return; }
+      active = h; travel = +h.dataset.travel!; reached = false; lastTick = 0;
+      mode = "auto"; rot = 0;
+      const start = performance.now(), dur = 260 + travel * 1.6;
+      const wind = (t: number) => {
+        const k = Math.min(1, (t - start) / dur);
+        target = travel * (1 - Math.pow(1 - k, 2.2));
+        if (k < 1 && mode === "auto") requestAnimationFrame(wind);
+        else if (mode === "auto") { target = travel; setTimeout(() => { reached = true; release(); }, 90); }
+      };
+      requestAnimationFrame(wind);
+      kick();
+    }
+
+    // ---------- Callout ----------
+    const dot = callout.querySelector<SVGCircleElement>("[data-c-dot]")!;
+    const line = callout.querySelector<SVGPolylineElement>("[data-c-line]")!;
+    const tick = callout.querySelector<SVGLineElement>("[data-c-tick]")!;
+    const title = callout.querySelector<SVGTextElement>("[data-c-title]")!;
+    const sub = callout.querySelector<SVGTextElement>("[data-c-sub]")!;
+    function showCallout(h: SVGCircleElement) {
+      const a = (+h.dataset.angle! * Math.PI) / 180;
+      const cos = Math.cos(a), sin = Math.sin(a);
+      const p0 = { x: cx + (104 + 26) * cos, y: cy + (104 + 26) * sin };
+      const elbow = { x: cx + 186 * cos, y: cy + 186 * sin - (sin < -0.95 ? 0 : 0) };
+      const dir = cos < -0.15 ? -1 : 1;
+      const len = 136;
+      const end = { x: elbow.x + dir * len, y: elbow.y };
+      dot.setAttribute("cx", String(p0.x)); dot.setAttribute("cy", String(p0.y));
+      line.setAttribute("points", `${p0.x},${p0.y} ${elbow.x},${elbow.y} ${end.x},${end.y}`);
+      const total = Math.hypot(elbow.x - p0.x, elbow.y - p0.y) + len;
+      line.style.strokeDasharray = String(total);
+      line.style.setProperty("--len", String(total));
+      tick.setAttribute("x1", String(end.x)); tick.setAttribute("x2", String(end.x));
+      tick.setAttribute("y1", String(end.y - 4)); tick.setAttribute("y2", String(end.y + 4));
+      const tx = dir > 0 ? elbow.x + 6 : elbow.x - 6;
+      const anchor = dir > 0 ? "start" : "end";
+      title.setAttribute("x", String(tx)); title.setAttribute("y", String(end.y - 7)); title.setAttribute("text-anchor", anchor);
+      sub.setAttribute("x", String(tx)); sub.setAttribute("y", String(end.y + 13)); sub.setAttribute("text-anchor", anchor);
+      const n = String(h.dataset.hole).padStart(2, "0");
+      title.textContent = h.dataset.label!.toUpperCase();
+      sub.textContent = `CH.${n} · ${counts.get(h.dataset.id!)} ITEMS`;
+      callout.classList.remove("is-on");
+      void callout.getBoundingClientRect();
+      callout.classList.add("is-on");
+    }
+    function hideCallout() { callout.classList.remove("is-on"); }
+
+    // ---------- Selection ----------
+    function mark(id: string) {
+      const h = holes.find((x) => x.dataset.id === id) ?? holes[0];
+      holes.forEach((x) => x.setAttribute("aria-pressed", String(x === h)));
+      nums.forEach((g) => g.classList.toggle("is-on", g.dataset.num === h.dataset.hole));
+      cap.textContent = h.dataset.label!.toUpperCase();
+      capCount.textContent = `${counts.get(h.dataset.id!)} ITEMS`;
+      // shrink long labels to fit the centre card
+      cap.style.fontSize = h.dataset.label!.length > 10 ? "12.5px" : "";
+      return h;
+    }
+    function choose(id: string, announce: boolean) {
+      const h = mark(id);
+      document.dispatchEvent(new CustomEvent("dial:select", { detail: { id } }));
+      if (announce) live.textContent = `Showing ${h.dataset.label}`;
+    }
+    document.addEventListener("dial:set", (e) => mark((e as CustomEvent).detail.id));
+    mark(holes[0].dataset.id!);
+  }
+</script>

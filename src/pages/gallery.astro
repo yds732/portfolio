@@ -2,7 +2,12 @@
 // Gallery: a quiet, VSCO-style photo grid. Photos keep their own shape and
 // stack into columns; tap one to see it large. Edit `gallery` in src/data/site.ts.
 import Base from "../layouts/Base.astro";
+import RotaryDial from "../components/RotaryDial.astro";
 import { site, gallery, galleryTags } from "../data/site";
+const dialOptions = [
+  { id: "all", label: "All", count: gallery.length },
+  ...galleryTags.map((t) => ({ id: t.id, label: t.label, count: gallery.filter((p) => p.tag === t.id).length })),
+];
 ---
 
 <Base title={`Gallery · ${site.name}`} description={`Photos by ${site.name}.`} current="gallery">
@@ -13,12 +18,7 @@ import { site, gallery, galleryTags } from "../data/site";
       <p class="gal-count"><span data-count>{gallery.length}</span> photos &amp; clips</p>
     </header>
 
-    <div class="gal-filters" role="group" aria-label="Filter the gallery">
-      <button type="button" class="gal-chip" data-filter="all" aria-pressed="true">All</button>
-      {galleryTags.map((t) => (
-        <button type="button" class="gal-chip" data-filter={t.id} aria-pressed="false">{t.label}</button>
-      ))}
-    </div>
+    <RotaryDial options={dialOptions} />
 
     <ul class="gal-grid">
       {gallery.map((p, i) => (
@@ -57,16 +57,6 @@ import { site, gallery, galleryTags } from "../data/site";
     font-family: var(--mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; margin-top: 14px;
   }
 
-  .gal-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: -12px 0 36px; }
-  .gal-chip {
-    all: unset; cursor: pointer; padding: 8px 16px; border-radius: 999px;
-    font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase;
-    color: var(--ink-2); border: 1px solid var(--line); background: var(--surface);
-    transition: background .2s ease, color .2s ease, border-color .2s ease;
-  }
-  .gal-chip:hover { border-color: var(--copper); color: var(--copper-deep); }
-  .gal-chip[aria-pressed="true"] { background: var(--mellow); border-color: var(--mellow); color: var(--ink); }
-  .gal-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .gal-grid li[hidden] { display: none; }
 
   /* Masonry: photos keep their own ratio and fill three columns (two on phones). */
@@ -134,19 +124,18 @@ import { site, gallery, galleryTags } from "../data/site";
   let at = 0;
 
   // Category toggles
-  const chips = [...document.querySelectorAll<HTMLButtonElement>(".gal-chip")];
+  const ids = ["all", ...new Set(tiles.map((t) => t.parentElement!.dataset.tag!))];
   const count = document.querySelector("[data-count]");
   const visible = () => tiles.filter((t) => !t.parentElement!.hidden);
   function filter(tag: string) {
-    chips.forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.filter === tag)));
     tiles.forEach((t) => { const li = t.parentElement!; li.hidden = tag !== "all" && li.dataset.tag !== tag; });
     if (count) count.textContent = String(visible().length);
     if (tag === "all") history.replaceState(null, "", location.pathname);
     else history.replaceState(null, "", `#${tag}`);
   }
-  chips.forEach((c) => c.addEventListener("click", () => filter(c.dataset.filter!)));
+  document.addEventListener("dial:select", (e) => filter((e as CustomEvent).detail.id));
   const start = location.hash.slice(1);
-  if (chips.some((c) => c.dataset.filter === start)) filter(start);
+  if (ids.includes(start)) { filter(start); document.dispatchEvent(new CustomEvent("dial:set", { detail: { id: start } })); }
 
   function show(i: number) {
     if (!view || !stage) return;
