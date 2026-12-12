@@ -34,6 +34,7 @@ export type Project = {
   photos?: { src: string; alt: string }[];
   // a video (MP4) shown in the project view; `image` is used as its poster
   video?: string;
+  videoSilent?: boolean; // plays muted on a loop, like a GIF, with no sound track
 };
 
 export const projects: Project[] = [
@@ -101,6 +102,10 @@ export const projects: Project[] = [
       "A three-pendulum drawing machine that traces harmonic patterns. It won the Golden Spanner Award and I presented it at the Tonbridge Science Conference.",
     tags: ["Mechanical design", "Woodwork"],
     year: "2024",
+    image: "/projects/golden-spanner.jpg",
+    imageAlt: "The Golden Spanner Award trophy",
+    video: "/projects/golden-spanner.mp4",
+    videoSilent: true,
   },
   {
     title: "Houseplant self-irrigation system",
