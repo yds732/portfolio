@@ -41,33 +41,8 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
     <div class="pj-detail" id="pj-detail" data-pj-detail>
       {projects.map((p, j) => (
         <article class="pj-article" data-pj-article={j} hidden>
-          <div class="pj-gallery">
-            <div class:list={["pj-media", { "is-video": p.video && !p.videoSilent, "is-loop": p.videoSilent }]}>
-              {p.video && p.videoSilent ? (
-                <video muted loop playsinline autoplay preload="metadata" poster={p.image} aria-label={p.imageAlt ?? p.title} data-pj-loop>
-                  <source src={p.video} type="video/mp4" />
-                </video>
-              ) : p.video ? (
-                <video controls playsinline preload="none" poster={p.image} aria-label={p.imageAlt ?? p.title}>
-                  <source src={p.video} type="video/mp4" />
-                </video>
-              ) : p.image ? (
-                <img src={p.image} alt={p.imageAlt ?? p.title} loading="lazy" data-pj-main />
-              ) : (
-                <div class="ph">image coming soon</div>
-              )}
-            </div>
-            {!p.video && p.image && p.photos && p.photos.length > 0 && (
-              <ul class="pj-thumbs" aria-label="More photos">
-                {[{ src: p.image, alt: p.imageAlt ?? p.title }, ...p.photos].map((ph, k) => (
-                  <li>
-                    <button type="button" class="pj-thumb" data-pj-thumb={ph.src} data-alt={ph.alt} aria-pressed={k === 0 ? "true" : "false"} aria-label={`Show photo: ${ph.alt}`}>
-                      <img src={ph.src} alt="" loading="lazy" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <div class="pj-media">
+            {p.image ? <img src={p.image} alt={p.title} loading="lazy" /> : <div class="ph">image coming soon</div>}
           </div>
           <div class="pj-text">
             <p class="pj-kicker"><span>{num(j)} / {num(projects.length - 1)}</span><span>{p.year}</span></p>
@@ -218,20 +193,6 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
     background: var(--accent-soft); position: relative; border: 1px solid var(--line);
   }
   .pj-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .pj-media.is-video { aspect-ratio: 16 / 9; background: #111; }
-  .pj-media.is-loop { background: #c1c0be; }
-  .pj-media.is-loop video { background: transparent; }
-  .pj-media video { width: 100%; height: 100%; object-fit: contain; display: block; background: #111; }
-  .pj-thumbs { list-style: none; margin: 12px 0 0; padding: 0; display: flex; gap: 10px; }
-  .pj-thumb {
-    all: unset; box-sizing: border-box; cursor: var(--cursor-link, pointer); display: block;
-    width: 76px; aspect-ratio: 1; border-radius: 8px; overflow: hidden;
-    border: 2px solid transparent; opacity: .7; transition: opacity .2s ease, border-color .2s ease;
-  }
-  .pj-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .pj-thumb:hover { opacity: 1; }
-  .pj-thumb[aria-pressed="true"] { opacity: 1; border-color: var(--accent); }
-  .pj-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .pj-media .ph {
     position: absolute; inset: 0;
     background-image:
@@ -307,7 +268,6 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
     }
 
     function show(i: number) {
-      pj!.querySelectorAll<HTMLVideoElement>("video:not([data-pj-loop])").forEach((v) => v.pause());
       const wasDetail = pj!.dataset.view === "detail";
       swap(() => {
         articles.forEach((a, j) => (a.hidden = j !== i));
@@ -332,7 +292,6 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
 
     function back() {
       if (pj!.dataset.view !== "detail") return;
-      pj!.querySelectorAll<HTMLVideoElement>("video:not([data-pj-loop])").forEach((v) => v.pause());
       swap(() => {
         pj!.dataset.view = "list";
         list.inert = false;
@@ -361,17 +320,6 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
     });
 
     // Hover / focus preview on the right
-    // Thumbnails under a project's main photo swap it in
-    pj.querySelectorAll<HTMLButtonElement>("[data-pj-thumb]").forEach((t) => {
-      t.addEventListener("click", () => {
-        const g = t.closest(".pj-gallery")!;
-        const main = g.querySelector<HTMLImageElement>("[data-pj-main]")!;
-        main.src = t.dataset.pjThumb!;
-        main.alt = t.dataset.alt ?? "";
-        g.querySelectorAll("[data-pj-thumb]").forEach((o) => o.setAttribute("aria-pressed", String(o === t)));
-      });
-    });
-
     const pvs = [...pj.querySelectorAll<HTMLElement>("[data-pj-pv]")];
     const preview = (j: string) => pvs.forEach((p) => p.classList.toggle("is-on", p.dataset.pjPv === j));
     preview("0");

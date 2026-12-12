@@ -64,8 +64,8 @@ const title = `${site.name} · Engineering portfolio`;
   </article>
 
   <article class="entry" id="skills">
-    <h2 class="entry-title">Skills &amp; awards</h2>
-    <p class="meta">Tools I use and things I've won</p>
+    <h2 class="entry-title">Skills</h2>
+    <p class="meta">Tools I use</p>
     <div class="entry-body">
       {skills.map((g) => (
         <div class="skill-group">
@@ -73,10 +73,41 @@ const title = `${site.name} · Engineering portfolio`;
           <div class="tags">{g.items.map((t) => <span class="tag">{t}</span>)}</div>
         </div>
       ))}
-      <h3 class="label">Selected awards</h3>
-      <ul class="awards">{awards.map((a) => <li>{a}</li>)}</ul>
     </div>
   </article>
+
+  <article class="entry" id="awards">
+    <h2 class="entry-title">Prizes &amp; awards</h2>
+    <p class="meta">Things I've won</p>
+    <ul class="awards">
+      {awards.map((a) => (
+        <li class:list={{ "has-media": a.media?.length }}>
+          <span class="award-title">{a.title}</span>
+          {a.note && <p class="award-note">{a.note}</p>}
+          {a.media && (
+            <div class="award-media">
+              {a.media.map((m) =>
+                m.type === "image" ? (
+                  <button type="button" class="am-photo" data-full={m.src} data-alt={m.alt} aria-label={`View photo: ${m.alt}`}>
+                    <img src={m.src} alt={m.alt} loading="lazy" />
+                  </button>
+                ) : m.silent ? (
+                  <video class="am-loop" src={m.src} poster={m.poster} muted loop playsinline autoplay preload="metadata" aria-label={m.alt}></video>
+                ) : (
+                  <video class="am-video" src={m.src} poster={m.poster} controls playsinline preload="none" aria-label={m.alt}></video>
+                )
+              )}
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  </article>
+
+  <dialog class="photo-view" aria-label="Photo">
+    <img alt="" data-photo />
+    <button type="button" class="pv-close" data-close aria-label="Close">✕</button>
+  </dialog>
 
   <article class="entry" id="contact">
     <h2 class="entry-title">Say hello</h2>
@@ -90,3 +121,17 @@ const title = `${site.name} · Engineering portfolio`;
     </div>
   </article>
 </Base>
+
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>(".photo-view");
+  const big = dlg?.querySelector<HTMLImageElement>("[data-photo]");
+  document.querySelectorAll<HTMLButtonElement>(".am-photo").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (!dlg || !big) return;
+      big.src = b.dataset.full!;
+      big.alt = b.dataset.alt ?? "";
+      dlg.showModal();
+    })
+  );
+  dlg?.addEventListener("click", (e) => { if (e.target !== big) dlg.close(); });
+</script>

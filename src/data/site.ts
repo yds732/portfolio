@@ -29,12 +29,6 @@ export type Project = {
   year: string;
   link?: string;
   image?: string; // put images in public/projects/ and use "/projects/name.jpg"
-  imageAlt?: string;
-  // extra photos shown as thumbnails under the main image in the project view
-  photos?: { src: string; alt: string }[];
-  // a video (MP4) shown in the project view; `image` is used as its poster
-  video?: string;
-  videoSilent?: boolean; // plays muted on a loop, like a GIF, with no sound track
 };
 
 export const projects: Project[] = [
@@ -53,23 +47,6 @@ export const projects: Project[] = [
       "A VR game that teaches AI ethics. I created the 3D assets in Manifest and prototyped the game with AI-assisted coding.",
     tags: ["VR", "3D assets", "Game design"],
     year: "2026",
-    image: "/projects/echo-demo.jpg",
-    imageAlt: "Our team demoing ECHO on a VR headset at the EduX Hackathon",
-    photos: [
-      { src: "/projects/echo-trophy.jpg", alt: "The 2026 UK EduX Hackathon Champion trophy" },
-      { src: "/projects/echo-team.jpg", alt: "Me and a teammate at the EduX Hackathon" },
-    ],
-  },
-  {
-    title: "Structural design coursework",
-    context: "Cambridge Engineering · Structural Design Coursework Prize",
-    summary:
-      "Designed and built a lightweight structure as a team, then load-tested it on the rig in the structures lab. Our design won the Structural Design Coursework Prize.",
-    tags: ["Structural design", "Load testing", "Prototyping"],
-    year: "2026",
-    image: "/projects/structural-load-test.jpg",
-    imageAlt: "Our structure under load on the test rig",
-    video: "/projects/structural-load-test.mp4",
   },
   {
     title: "Helmholtz resonators for noise control",
@@ -102,10 +79,6 @@ export const projects: Project[] = [
       "A three-pendulum drawing machine that traces harmonic patterns. It won the Golden Spanner Award and I presented it at the Tonbridge Science Conference.",
     tags: ["Mechanical design", "Woodwork"],
     year: "2024",
-    image: "/projects/golden-spanner.jpg",
-    imageAlt: "The Golden Spanner Award trophy",
-    video: "/projects/golden-spanner.mp4",
-    videoSilent: true,
   },
   {
     title: "Houseplant self-irrigation system",
@@ -200,13 +173,38 @@ export const skills: { group: string; items: string[] }[] = [
   { group: "Making", items: ["Iterative prototyping", "3D printing", "Laser cutting", "Carpentry"] },
 ];
 
-export const awards = [
-  "1st Place, EduX Hackathon (2026)",
-  "Structural Design Coursework Prize, Cambridge (2026)",
-  "Senior Physics Challenge Gold (2025)",
-  "BMO1 Merit (2023, 2025)",
-  "Royal Society of Chemistry Olympiad Gold (2024)",
-  "Golden Spanner Award (2024)",
+// Awards. Add `media` to show photos or videos under an award:
+// photos open full-size when clicked; a video with `silent: true` loops with no sound.
+export type Media =
+  | { type: "image"; src: string; alt: string }
+  | { type: "video"; src: string; poster: string; alt: string; silent?: boolean };
+
+export const awards: { title: string; note?: string; media?: Media[] }[] = [
+  {
+    title: "1st Place, EduX Hackathon (2026)",
+    note: "Overall champion and Track 4 winner with ECHO, a VR game that teaches AI ethics.",
+    media: [
+      { type: "image", src: "/awards/edux-demo.jpg", alt: "Our team demoing ECHO on a VR headset at the EduX Hackathon" },
+      { type: "image", src: "/awards/edux-trophy.jpg", alt: "The 2026 UK EduX Hackathon Champion trophy" },
+      { type: "image", src: "/awards/edux-team.jpg", alt: "Me and a teammate at the EduX Hackathon" },
+    ],
+  },
+  {
+    title: "Structural Design Coursework Prize, Cambridge (2026)",
+    media: [
+      { type: "video", src: "/awards/structural-load-test.mp4", poster: "/awards/structural-load-test.jpg", alt: "Our structure being load-tested on the rig in the structures lab" },
+    ],
+  },
+  { title: "Senior Physics Challenge Gold (2025)" },
+  { title: "BMO1 Merit (2023, 2025)" },
+  { title: "Royal Society of Chemistry Olympiad Gold (2024)" },
+  {
+    title: "Golden Spanner Award (2024)",
+    note: "For the harmonograph, a three-pendulum drawing machine.",
+    media: [
+      { type: "video", src: "/awards/golden-spanner.mp4", poster: "/awards/golden-spanner.jpg", alt: "The Golden Spanner Award trophy", silent: true },
+    ],
+  },
 ];
 
 // Quote spaces. The first one sits under the intro; add a second and it
@@ -226,9 +224,9 @@ export const quotes: Quote[] = [
 export type Photo = { src?: string; alt: string; ratio: number; tone: [string, string] };
 
 export const gallery: Photo[] = [
-  { src: "/projects/echo-demo.jpg", alt: "Demoing ECHO in VR at the EduX Hackathon", ratio: 3 / 2, tone: ["#c98a55", "#7a3f16"] },
-  { src: "/projects/echo-trophy.jpg", alt: "2026 UK EduX Hackathon Champion trophy", ratio: 1165 / 1800, tone: ["#c98a55", "#7a3f16"] },
-  { src: "/projects/echo-team.jpg", alt: "With a teammate at the EduX Hackathon", ratio: 3 / 2, tone: ["#c98a55", "#7a3f16"] },
+  { src: "/awards/edux-demo.jpg", alt: "Demoing ECHO in VR at the EduX Hackathon", ratio: 3 / 2, tone: ["#c98a55", "#7a3f16"] },
+  { src: "/awards/edux-trophy.jpg", alt: "2026 UK EduX Hackathon Champion trophy", ratio: 1165 / 1800, tone: ["#c98a55", "#7a3f16"] },
+  { src: "/awards/edux-team.jpg", alt: "With a teammate at the EduX Hackathon", ratio: 3 / 2, tone: ["#c98a55", "#7a3f16"] },
   { alt: "Placeholder", ratio: 4 / 5, tone: ["#c98a55", "#7a3f16"] },
   { alt: "Placeholder", ratio: 3 / 2, tone: ["#8fa2bd", "#3c4a5c"] },
   { alt: "Placeholder", ratio: 1, tone: ["#efc57a", "#b0602a"] },
