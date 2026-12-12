@@ -146,13 +146,13 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
     all: unset; box-sizing: border-box; cursor: var(--cursor-link, pointer);
     position: absolute; left: 0; top: 0; bottom: 0; width: var(--tab); min-height: 44px;
     display: flex; flex-direction: column; justify-content: flex-start;
-    background: var(--text); color: var(--bg);
+    background: var(--slate); color: var(--on-dark);
     border-radius: 0 14px 14px 0;
     transform: translateX(-110%);
     transition: transform .45s var(--ease) .1s, background .2s ease;
     z-index: 1;
   }
-  .pj-tab:hover { background: var(--accent); }
+  .pj-tab:hover { background: var(--copper); }
   .pj-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .pj-tab-in {
     position: sticky; top: 96px;
