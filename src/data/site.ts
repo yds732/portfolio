@@ -79,6 +79,7 @@ export const projects: Project[] = [
       "A three-pendulum drawing machine that traces harmonic patterns. It won the Golden Spanner Award and I presented it at the Tonbridge Science Conference.",
     tags: ["Mechanical design", "Woodwork"],
     year: "2024",
+    image: "/projects/harmonograph.jpg",
   },
   {
     title: "Houseplant self-irrigation system",
