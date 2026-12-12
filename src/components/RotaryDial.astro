@@ -1,8 +1,8 @@
 ---
 // A rotary telephone dial used as the Gallery filter.
 // Put a finger in a hole, drag it clockwise to the metal finger stop and let go:
-// the wheel spins back at a governed speed, clicking once per number like a real
-// dial, and the filter for that number is chosen. Keyboard: Tab to a hole and
+// the wheel spins back at a governed speed, pipping once per number (a little
+// music-box scale) and landing with a soft chime, and that filter is chosen. Keyboard: Tab to a hole and
 // press Enter, or press 1–6 while the dial has focus. Hovering or focusing a hole
 // pulls out a technical callout with the filter's name.
 //
@@ -183,7 +183,6 @@ const sx = cx + (R_WHEEL + 4) * Math.cos(stopRad), sy = cy + (R_WHEEL + 4) * Mat
     // ---------- Sound (synthesised; starts on first interaction) ----------
     let ctx: AudioContext | null = null;
     let master: GainNode | null = null;
-    let noise: AudioBuffer | null = null;
     let soundOn = localStorage.getItem("dial-sound") !== "off";
     const syncSoundBtn = () => {
       soundBtn.setAttribute("aria-pressed", String(soundOn));
@@ -194,7 +193,6 @@ const sx = cx + (R_WHEEL + 4) * Math.cos(stopRad), sy = cy + (R_WHEEL + 4) * Mat
       soundOn = !soundOn;
       localStorage.setItem("dial-sound", soundOn ? "on" : "off");
       syncSoundBtn();
-      if (!soundOn) stopWhirr();
     });
     function audio() {
       if (!soundOn) return null;
@@ -203,62 +201,57 @@ const sx = cx + (R_WHEEL + 4) * Math.cos(stopRad), sy = cy + (R_WHEEL + 4) * Mat
         if (!AC) return null;
         ctx = new AC();
         master = ctx.createGain();
-        master.gain.value = 0.55;
+        master.gain.value = 0.7;
         master.connect(ctx.destination);
-        noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.05), ctx.sampleRate);
-        const d = noise.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       }
       if (ctx.state === "suspended") ctx.resume();
       return ctx;
     }
-    /** A short mechanical click: filtered noise plus a tiny tonal knock. */
-    function click(vol: number, freq: number) {
+    // Bright, music-box style sounds: each number is a note of a pentatonic scale,
+    // rising as you wind and falling back as the wheel returns, then a soft chime.
+    const SCALE = [1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637, 3136];
+    const note = (step: number) => SCALE[Math.max(0, Math.min(SCALE.length - 1, step))];
+    /** A little "pip": a sine blip with a quick upward flick and fast decay. */
+    function pip(freq: number, vol: number, dur = 0.07) {
       const c = audio();
-      if (!c || !master || !noise) return;
+      if (!c || !master) return;
       const t = c.currentTime;
-      const src = c.createBufferSource();
-      src.buffer = noise;
-      const bp = c.createBiquadFilter();
-      bp.type = "bandpass"; bp.frequency.value = freq; bp.Q.value = 3.5;
-      const g = c.createGain();
-      g.gain.setValueAtTime(vol, t);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.035);
-      src.connect(bp).connect(g).connect(master);
-      src.start(t); src.stop(t + 0.05);
       const o = c.createOscillator();
-      o.type = "triangle"; o.frequency.setValueAtTime(freq * 0.42, t); o.frequency.exponentialRampToValueAtTime(freq * 0.25, t + 0.02);
-      const og = c.createGain();
-      og.gain.setValueAtTime(vol * 0.35, t);
-      og.gain.exponentialRampToValueAtTime(0.0008, t + 0.025);
-      o.connect(og).connect(master);
-      o.start(t); o.stop(t + 0.03);
+      o.type = "sine";
+      o.frequency.setValueAtTime(freq * 1.35, t);
+      o.frequency.exponentialRampToValueAtTime(freq, t + 0.012);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      const o2 = c.createOscillator();
+      o2.type = "triangle";
+      o2.frequency.setValueAtTime(freq * 2, t);
+      const g2 = c.createGain();
+      g2.gain.setValueAtTime(vol * 0.12, t);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.6);
+      o.connect(g).connect(master);
+      o2.connect(g2).connect(master);
+      o.start(t); o.stop(t + dur + 0.02);
+      o2.start(t); o2.stop(t + dur);
     }
-    // The governor's whirr while the wheel returns
-    let whirr: { o1: OscillatorNode; o2: OscillatorNode; g: GainNode; lfo: OscillatorNode } | null = null;
-    function startWhirr() {
+    /** Soft two-note chime for landing back at rest. */
+    function chime() {
       const c = audio();
-      if (!c || !master || whirr) return;
+      if (!c || !master) return;
       const t = c.currentTime;
-      const o1 = c.createOscillator(); o1.type = "sawtooth"; o1.frequency.value = 62;
-      const o2 = c.createOscillator(); o2.type = "square"; o2.frequency.value = 124.5;
-      const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 520; lp.Q.value = 0.8;
-      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.05);
-      const lfo = c.createOscillator(); lfo.frequency.value = 22;
-      const lfoG = c.createGain(); lfoG.gain.value = 0.018;
-      lfo.connect(lfoG).connect(g.gain);
-      o1.connect(lp); o2.connect(lp); lp.connect(g).connect(master);
-      o1.start(t); o2.start(t); lfo.start(t);
-      whirr = { o1, o2, g, lfo };
-    }
-    function stopWhirr() {
-      if (!whirr || !ctx) return;
-      const t = ctx.currentTime, w = whirr;
-      w.g.gain.cancelScheduledValues(t);
-      w.g.gain.setValueAtTime(w.g.gain.value, t);
-      w.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-      [w.o1, w.o2, w.lfo].forEach((o) => o.stop(t + 0.08));
-      whirr = null;
+      [[1568, 0], [2093, 0.07], [3136, 0.14]].forEach(([f, d], i) => {
+        const o = c.createOscillator();
+        o.type = "sine";
+        o.frequency.value = f;
+        const g = c.createGain();
+        const v = [0.16, 0.12, 0.05][i];
+        g.gain.setValueAtTime(0.0001, t + d);
+        g.gain.exponentialRampToValueAtTime(v, t + d + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.9);
+        o.connect(g).connect(master!);
+        o.start(t + d); o.stop(t + d + 0.95);
+      });
     }
 
     // ---------- Physics ----------
@@ -283,18 +276,17 @@ const sx = cx + (R_WHEEL + 4) * Math.cos(stopRad), sy = cy + (R_WHEEL + 4) * Mat
         // follow the finger with a stiff spring
         rot += (target - rot) * Math.min(1, dt * 28);
         const step = Math.floor(rot / STEP + 0.0001);
-        if (step > lastTick) { click(0.12, 3200); lastTick = step; }
+        if (step > lastTick) { pip(note(step), 0.1, 0.05); lastTick = step; }
         if (step < lastTick) lastTick = step;
-        if (!reached && rot >= travel - 1.5) { reached = true; click(0.5, 1300); }
+        if (!reached && rot >= travel - 1.5) { reached = true; pip(note(Math.round(travel / STEP) + 1), 0.2, 0.12); }
       } else if (mode === "return") {
         vel += (GOVERNOR - vel) * Math.min(1, dt * 14);
         rot -= vel * dt;
         const step = Math.floor(rot / STEP + 0.0001);
-        if (step < lastTick && rot > 0) { click(0.34, 1900); lastTick = step; }
+        if (step < lastTick && rot > 0) { pip(note(step), 0.16, 0.08); lastTick = step; }
         if (rot <= 0) {
           rot = 0; mode = "settle"; settleT = 0; vel = 0;
-          stopWhirr();
-          click(0.55, 900);
+          chime();
         }
       } else if (mode === "settle") {
         // tiny recoil off the rest pin
@@ -315,7 +307,6 @@ const sx = cx + (R_WHEEL + 4) * Math.cos(stopRad), sy = cy + (R_WHEEL + 4) * Mat
       mode = reduce ? "return" : "return";
       vel = 0;
       lastTick = Math.floor(rot / STEP + 0.0001);
-      startWhirr();
       kick();
     }
 

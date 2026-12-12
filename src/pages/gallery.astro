@@ -12,6 +12,7 @@ const dialOptions = [
 
 <Base title={`Gallery · ${site.name}`} description={`Photos by ${site.name}.`} current="gallery">
   <section class="gal">
+    <div class="gal-top">
     <header class="gal-head">
       <h1>Gallery</h1>
       <p>Things I've built, places I've been, and light I liked.</p>
@@ -19,6 +20,7 @@ const dialOptions = [
     </header>
 
     <RotaryDial options={dialOptions} />
+    </div>
 
     <ul class="gal-grid">
       {gallery.map((p, i) => (
@@ -47,7 +49,13 @@ const dialOptions = [
 
 <style>
   .gal { width: min(1180px, 100% - 32px); margin: 56px auto 40px; }
-  .gal-head { text-align: center; margin-bottom: 40px; }
+  .gal-top { display: flex; align-items: center; justify-content: center; gap: clamp(16px, 4vw, 56px); margin-bottom: 28px; }
+  .gal-top :global(.dial) { margin: 0; flex: 0 1 560px; }
+  .gal-head { text-align: left; flex: 0 1 340px; }
+  @media (max-width: 760px) {
+    .gal-top { flex-direction: column; gap: 8px; }
+    .gal-head { text-align: center; flex: none; }
+  }
   .gal-head h1 {
     margin: 0; font-family: var(--serif); font-weight: 600; font-size: clamp(40px, 6vw, 64px);
     line-height: 1; letter-spacing: -0.02em;
