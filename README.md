@@ -6,8 +6,10 @@ Personal portfolio site built with [Astro](https://astro.build), deployed on Ver
 
 Everything shown on the site lives in `src/data/site.ts`. Edit it, commit, and push; Vercel redeploys automatically.
 
-- CV: put your PDF at `public/cv.pdf`
 - Project images: put them in `public/projects/` and set `image: "/projects/your-image.jpg"`
+
+- Gallery (`/gallery`): put photos in `public/gallery/` and set `src: "/gallery/your-photo.jpg"` on an entry in `gallery`.
+- Header graphic: the placeholder lettering is in `src/layouts/Base.astro` (`.card`). To use your own image, replace the `card-title` and `card-tag` spans with `<img src="/header.png" alt="daphne yiwen shu" />`.
 
 ## Running locally
 

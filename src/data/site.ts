@@ -5,7 +5,7 @@ export const site = {
   name: "Yiwen Daphne Shu",
   tagline: "MEng Engineering student at the University of Cambridge",
   intro:
-    "I build robots, simulations and physical prototypes, from multi-robot fleets in NVIDIA Isaac Sim to acoustic resonators and Arduino gadgets.",
+    "I build robots, simulations and physical prototypes, from multi-robot fleets in NVIDIA Isaac Sim to acoustic resonators and Arduino gadgets. I have a strong interest in physical AI and want to work on robots that learn to act in the real world.",
   location: "Cambridge, UK",
   email: "ys732@cam.ac.uk",
   links: [
@@ -77,6 +77,7 @@ export const projects: Project[] = [
       "A three-pendulum drawing machine that traces harmonic patterns. It won the Golden Spanner Award and I presented it at the Tonbridge Science Conference.",
     tags: ["Mechanical design", "Woodwork"],
     year: "2024",
+    image: "/projects/harmonograph.jpg",
   },
   {
     title: "Houseplant self-irrigation system",
@@ -92,7 +93,9 @@ export type Entry = {
   role: string;
   org: string;
   dates: string;
-  detail: string;
+  detail?: string;
+  bullets?: string[];
+  link?: { label: string; url: string };
 };
 
 export const experience: Entry[] = [
@@ -147,6 +150,22 @@ export const leadership: Entry[] = [
     dates: "2026 – now",
     detail: "Led a full rebrand that tripled social media followers; run the weekly newsletter and events.",
   },
+  {
+    role: "Webmaster",
+    org: "CUWES",
+    dates: "Mar 2026 – now",
+    bullets: [
+      "Redesigned the website's look and UI, which had been out of date for two years.",
+      "Keep the site updated and maintained.",
+      "Rebuilt the graphics in code (CSS) instead of widgets so the site loads faster.",
+    ],
+    link: { label: "CUWES website", url: "https://cuwes.soc.srcf.net" },
+  },
+  {
+    role: "Event Officer",
+    org: "Cambridge University Engineering Society (CUES)",
+    dates: "Jun 2026 – now",
+  },
 ];
 
 export const education: Entry[] = [
@@ -171,11 +190,103 @@ export const skills: { group: string; items: string[] }[] = [
   { group: "Making", items: ["Iterative prototyping", "3D printing", "Laser cutting", "Carpentry"] },
 ];
 
-export const awards = [
-  "1st Place, EduX Hackathon (2026)",
-  "Structural Design Coursework Prize, Cambridge (2026)",
-  "Senior Physics Challenge Gold (2025)",
-  "BMO1 Merit (2023, 2025)",
-  "Royal Society of Chemistry Olympiad Gold (2024)",
-  "Golden Spanner Award (2024)",
+// Awards. Add `media` to show photos or videos under an award:
+// photos open full-size when clicked; a video with `silent: true` loops with no sound.
+export type Media =
+  | { type: "image"; src: string; alt: string }
+  | { type: "video"; src: string; poster: string; alt: string; silent?: boolean };
+
+export const awards: { title: string; note?: string; media?: Media[] }[] = [
+  {
+    title: "1st Place, EduX Hackathon (2026)",
+    note: "Overall champion and Track 4 winner with ECHO, a VR game that teaches AI ethics.",
+    media: [
+      { type: "image", src: "/awards/edux-demo.jpg", alt: "Our team demoing ECHO on a VR headset at the EduX Hackathon" },
+      { type: "image", src: "/awards/edux-trophy.jpg", alt: "The 2026 UK EduX Hackathon Champion trophy" },
+      { type: "image", src: "/awards/edux-team.jpg", alt: "Me and a teammate at the EduX Hackathon" },
+    ],
+  },
+  {
+    title: "Structural Design Coursework Prize, Cambridge (2026)",
+    media: [
+      { type: "video", src: "/awards/structural-load-test.mp4", poster: "/awards/structural-load-test.jpg", alt: "Our structure being load-tested on the rig in the structures lab" },
+    ],
+  },
+  { title: "Senior Physics Challenge Gold (2025)" },
+  { title: "BMO1 Merit (2023, 2025)" },
+  { title: "Royal Society of Chemistry Olympiad Gold (2024)" },
+  {
+    title: "Golden Spanner Award (2024)",
+    note: "For the harmonograph, a three-pendulum drawing machine.",
+    media: [
+      { type: "video", src: "/awards/golden-spanner.mp4", poster: "/awards/golden-spanner.jpg", alt: "The Golden Spanner Award trophy", silent: true },
+    ],
+  },
+];
+
+
+// Gallery page (/gallery). Put photos in public/gallery/ and add a line here.
+// ratio is width / height. For a video, `src` is its still and `video` the MP4;
+// it plays silently on a loop. Leave out `src` to show a placeholder tile.
+export const galleryTags = [
+  { id: "ceramics", label: "Ceramics" },
+  { id: "photography", label: "Photography" },
+  { id: "cooking", label: "Cooking" },
+  { id: "projects", label: "Projects" },
+  { id: "theatre", label: "Theatre sets" },
+] as const;
+export type GalleryTag = (typeof galleryTags)[number]["id"];
+// tag picks which filter button shows the photo
+export type Photo = { src?: string; video?: string; alt: string; ratio: number; tag: GalleryTag; tone?: [string, string] };
+
+export const gallery: Photo[] = [
+  { src: "/gallery/g01.jpg", tag: "ceramics", alt: "Glazed ceramic cups", ratio: 1200 / 1600 },
+  { src: "/gallery/g02.jpg", tag: "theatre", alt: "MEDEA set piece in the workshop", ratio: 1600 / 1200 },
+  { src: "/gallery/g03.jpg", tag: "theatre", alt: "Painted panel", ratio: 1200 / 1600 },
+  { src: "/gallery/g04.jpg", tag: "projects", alt: "Truss model on a workbench", ratio: 1600 / 1200 },
+  { src: "/gallery/g05.jpg", tag: "theatre", alt: "Theatre stage set", ratio: 1600 / 1200 },
+  { src: "/gallery/g06.jpg", tag: "cooking", alt: "Tray of bakes", ratio: 1600 / 1200 },
+  { src: "/gallery/g07.jpg", tag: "projects", alt: "Steel truss structures", ratio: 1200 / 1600 },
+  { src: "/gallery/g08.jpg", tag: "theatre", alt: "Stage under blue light", ratio: 1200 / 1600 },
+  { src: "/gallery/g09.jpg", tag: "ceramics", alt: "Freshly thrown pots", ratio: 1200 / 1600 },
+  { src: "/gallery/g10.jpg", tag: "cooking", alt: "Bowl of food", ratio: 1200 / 1600 },
+  { src: "/gallery/g11.jpg", tag: "ceramics", alt: "Holding a freshly thrown bowl", ratio: 1200 / 1600 },
+  { src: "/gallery/g12.jpg", tag: "ceramics", alt: "Pots drying on a table", ratio: 1600 / 1200 },
+  { src: "/gallery/g13.jpg", tag: "cooking", alt: "Lunch spread", ratio: 1600 / 1200 },
+  { src: "/gallery/g14.jpg", tag: "cooking", alt: "Pastries on a cooling rack", ratio: 900 / 1600 },
+  { src: "/gallery/g15.jpg", tag: "cooking", alt: "Dog eyeing breakfast", ratio: 1200 / 1600 },
+  { src: "/gallery/g16.jpg", tag: "photography", alt: "Bamboo forest", ratio: 1600 / 901 },
+  { src: "/gallery/g17.jpg", tag: "photography", alt: "Waving on a train", ratio: 1600 / 1067 },
+  { src: "/gallery/g18.jpg", tag: "photography", alt: "Red bridge over a river", ratio: 1600 / 901 },
+  { src: "/gallery/g19.jpg", tag: "photography", alt: "Wooden prayer plaques", ratio: 1600 / 1067 },
+  { src: "/gallery/g20.jpg", tag: "photography", alt: "Festival float and street clock", ratio: 1600 / 1067 },
+  { src: "/gallery/g21.jpg", tag: "photography", alt: "On a rowing boat", ratio: 1200 / 1600 },
+  { src: "/gallery/g22.jpg", tag: "photography", alt: "Sitting in an arched window", ratio: 1200 / 1600 },
+  { src: "/gallery/g23.jpg", tag: "cooking", alt: "Porridge with fruit", ratio: 1200 / 1600 },
+  { src: "/gallery/g24.jpg", tag: "photography", video: "/gallery/g24.mp4", alt: "Sunset from a train window", ratio: 9 / 16 },
+  { src: "/gallery/g25.jpg", tag: "theatre", alt: "Building a set flat", ratio: 900 / 1600 },
+  { src: "/gallery/g26.jpg", tag: "theatre", alt: "Building a set", ratio: 1440 / 1080 },
+  { src: "/gallery/g27.jpg", tag: "theatre", alt: "Set construction", ratio: 1600 / 1200 },
+  { src: "/gallery/g28.jpg", tag: "theatre", alt: "Painted backdrop", ratio: 1024 / 768 },
+  { src: "/gallery/g29.jpg", tag: "cooking", alt: "Berry layer cake", ratio: 1200 / 1600 },
+  { src: "/gallery/g30.jpg", tag: "projects", alt: "Team at a hackathon table", ratio: 1600 / 1067 },
+  { src: "/gallery/g31.jpg", tag: "ceramics", video: "/gallery/g31.mp4", alt: "Throwing on the wheel", ratio: 9 / 16 },
+  { src: "/gallery/g32.jpg", tag: "cooking", alt: "Tray of homemade biscuits", ratio: 1600 / 1200 },
+  { src: "/gallery/g33.jpg", tag: "photography", alt: "Sunset over the rooftops", ratio: 1600 / 1200 },
+  { src: "/gallery/g34.jpg", tag: "photography", alt: "Friends by a lake", ratio: 1600 / 1200 },
+  { src: "/gallery/g35.jpg", tag: "theatre", alt: "Cast photo on stage", ratio: 720 / 540 },
+  { src: "/gallery/g36.jpg", tag: "photography", alt: "Fireworks over the water", ratio: 900 / 1600 },
+  { src: "/gallery/g37.jpg", tag: "photography", alt: "Above the clouds on a mountain ridge", ratio: 1200 / 1600 },
+  { src: "/gallery/g38.jpg", tag: "photography", video: "/gallery/g38.mp4", alt: "Orchid on the windowsill", ratio: 722 / 1280 },
+  { src: "/gallery/g39.jpg", tag: "projects", video: "/gallery/g39.mp4", alt: "Harmonograph in the workshop", ratio: 720 / 1280 },
+  { src: "/gallery/g40.jpg", tag: "theatre", alt: "3D model of a stage set", ratio: 708 / 338 },
+  { src: "/gallery/g41.jpg", tag: "projects", alt: "Receiving a prize", ratio: 836 / 1108 },
+  { src: "/gallery/g42.jpg", tag: "photography", video: "/gallery/g42.mp4", alt: "Orchid time-lapse", ratio: 870 / 1280 },
+  { src: "/gallery/g43.jpg", tag: "projects", alt: "Robot parts on the workbench", ratio: 1200 / 1600 },
+  { src: "/gallery/g44.jpg", tag: "projects", alt: "FIRST Tech Challenge robot", ratio: 900 / 1600 },
+  { src: "/gallery/g45.jpg", tag: "projects", alt: "Harmonograph on display", ratio: 1206 / 1595 },
+  { src: "/gallery/g46.jpg", tag: "photography", alt: "Fog in the valley", ratio: 1200 / 1600 },
+  { src: "/awards/edux-demo.jpg", tag: "projects", alt: "Demoing ECHO in VR at the EduX Hackathon", ratio: 3 / 2 },
+  { src: "/awards/edux-trophy.jpg", tag: "projects", alt: "2026 UK EduX Hackathon Champion trophy", ratio: 1165 / 1800 },
+  { src: "/awards/edux-team.jpg", tag: "projects", alt: "With a teammate at the EduX Hackathon", ratio: 3 / 2 },
 ];

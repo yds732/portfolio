@@ -1,157 +1,134 @@
 ---
-import "../styles/global.css";
-import { site, about, projects, experience, leadership, education, skills, awards } from "../data/site";
+import Base from "../layouts/Base.astro";
+import Projects from "../components/Projects.astro";
+import { site, about, experience, leadership, education, skills, awards } from "../data/site";
 
-const year = new Date().getFullYear();
 const title = `${site.name} · Engineering portfolio`;
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={`${site.name}: ${site.tagline}. Projects, experience and contact details.`} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={site.tagline} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  </head>
-  <body>
-    <header class="nav">
-      <div class="wrap">
-        <a class="brand" href="#top">{site.name}</a>
-        <nav aria-label="Sections">
-          <ul>
-            <li class="hide-sm"><a href="#about">About</a></li>
-            <li><a href="#projects">Projects</a></li>
-            <li class="hide-sm"><a href="#experience">Experience</a></li>
-            <li><a href="#contact">Contact</a></li>
-          </ul>
-        </nav>
-      </div>
-    </header>
+<Base title={title} description={`${site.name}: ${site.tagline}. Projects, experience and contact details.`}>
+  <article class="entry" id="about">
+    <h2 class="entry-title">Hello, I'm Daphne</h2>
+    <p class="meta">{site.tagline} <span class="dot">·</span> {site.location}</p>
+    <div class="entry-body">
+      <p class="lede">{site.intro}</p>
+      {about.map((p) => <p>{p}</p>)}
+      <p class="links">
+        <a href={`mailto:${site.email}`}>Email</a>
+        {site.links.map((l) => <a href={l.url} target="_blank" rel="noopener">{l.label}</a>)}
+      </p>
+    </div>
+  </article>
 
-    <main id="top">
-      <div class="wrap hero">
-        <p class="eyebrow">{site.tagline}</p>
-        <h1>{site.name}</h1>
-        <p class="lede">{site.intro}</p>
-        <div class="actions">
-          <a class="btn primary" href="#projects">See my projects</a>
-          <a class="btn" href={`mailto:${site.email}`}>Email me</a>
+  <section class="entry wide" id="projects" aria-labelledby="projects-h">
+    <div class="col">
+      <h2 class="entry-title" id="projects-h">Projects</h2>
+      <p class="meta">Hover a title to preview it, click to open it</p>
+    </div>
+    <Projects />
+  </section>
+
+  <article class="entry" id="experience">
+    <h2 class="entry-title">Experience</h2>
+    <p class="meta">Work, education and leadership</p>
+    <div class="entry-body">
+      {experience.map((e) => (
+        <div class="item">
+          <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
+          <div class="org">{e.org}</div>
+          <p>{e.detail}</p>
         </div>
-      </div>
-
-      <section id="about">
-        <div class="wrap">
-          <div class="section-head"><span class="num">01</span><h2>About</h2></div>
-          <div class="about">
-            <div>{about.map((p) => <p>{p}</p>)}</div>
-            <ul class="facts">
-              <li><span>Based in</span><span>{site.location}</span></li>
-              <li><span>Studying</span><span>{education[0]?.role}</span></li>
-              {site.links.map((l) => (
-                <li><span>{l.label}</span><a href={l.url} target="_blank" rel="noopener">Profile ↗</a></li>
-              ))}
-            </ul>
-          </div>
+      ))}
+      <h3 class="label">Education</h3>
+      {education.map((e) => (
+        <div class="item">
+          <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
+          <div class="org">{e.org}</div>
+          <p>{e.detail}</p>
         </div>
-      </section>
-
-      <section id="projects">
-        <div class="wrap">
-          <div class="section-head"><span class="num">02</span><h2>Selected projects</h2></div>
-          <div class="projects">
-            {projects.map((p, i) => {
-              const Tag = p.link ? "a" : "article";
-              return (
-                <Tag class={i === 0 ? "card featured" : "card"} href={p.link} target={p.link ? "_blank" : undefined} rel={p.link ? "noopener" : undefined}>
-                  <div class="media">
-                    {p.image ? <img src={p.image} alt={p.title} loading="lazy" /> : <div class="ph">image coming soon</div>}
-                  </div>
-                  <div class="body">
-                    <div class="top"><h3>{p.title}</h3><span class="year">{p.year}</span></div>
-                    <div class="context">{p.context}</div>
-                    <p>{p.summary}</p>
-                    <div class="tags">{p.tags.map((t) => <span class="tag">{t}</span>)}</div>
-                  </div>
-                </Tag>
-              );
-            })}
-          </div>
+      ))}
+      <h3 class="label">Leadership</h3>
+      {leadership.map((e) => (
+        <div class="item">
+          <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
+          <div class="org">{e.org}</div>
+          {e.detail && <p>{e.detail}</p>}
+          {e.bullets && <ul class="bullets">{e.bullets.map((b) => <li>{b}</li>)}</ul>}
+          {e.link && <p class="item-link"><a href={e.link.url} target="_blank" rel="noopener">{e.link.label} ↗</a></p>}
         </div>
-      </section>
+      ))}
+    </div>
+  </article>
 
-      <section id="experience">
-        <div class="wrap">
-          <div class="section-head"><span class="num">03</span><h2>Experience &amp; education</h2></div>
-          <div class="cols">
-            <div>
-              <h3>Experience</h3>
-              {experience.map((e) => (
-                <div class="entry">
-                  <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
-                  <div class="org">{e.org}</div>
-                  <p>{e.detail}</p>
-                </div>
-              ))}
+  <article class="entry" id="skills">
+    <h2 class="entry-title">Skills</h2>
+    <p class="meta">Tools I use</p>
+    <div class="entry-body">
+      {skills.map((g) => (
+        <div class="skill-group">
+          <h3 class="label">{g.group}</h3>
+          <div class="tags">{g.items.map((t) => <span class="tag">{t}</span>)}</div>
+        </div>
+      ))}
+    </div>
+  </article>
+
+  <article class="entry" id="awards">
+    <h2 class="entry-title">Prizes &amp; awards</h2>
+    <p class="meta">Things I've won</p>
+    <ul class="awards">
+      {awards.map((a) => (
+        <li class:list={{ "has-media": a.media?.length }}>
+          <span class="award-title">{a.title}</span>
+          {a.note && <p class="award-note">{a.note}</p>}
+          {a.media && (
+            <div class="award-media">
+              {a.media.map((m) =>
+                m.type === "image" ? (
+                  <button type="button" class="am-photo" data-full={m.src} data-alt={m.alt} aria-label={`View photo: ${m.alt}`}>
+                    <img src={m.src} alt={m.alt} loading="lazy" />
+                  </button>
+                ) : m.silent ? (
+                  <video class="am-loop" src={m.src} poster={m.poster} muted loop playsinline autoplay preload="metadata" aria-label={m.alt}></video>
+                ) : (
+                  <video class="am-video" src={m.src} poster={m.poster} controls playsinline preload="none" aria-label={m.alt}></video>
+                )
+              )}
             </div>
-            <div>
-              <h3>Education</h3>
-              {education.map((e) => (
-                <div class="entry">
-                  <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
-                  <div class="org">{e.org}</div>
-                  <p>{e.detail}</p>
-                </div>
-              ))}
-              <h3 style="margin-top: 36px">Leadership</h3>
-              {leadership.map((e) => (
-                <div class="entry">
-                  <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
-                  <div class="org">{e.org}</div>
-                  <p>{e.detail}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+          )}
+        </li>
+      ))}
+    </ul>
+  </article>
 
-      <section id="skills">
-        <div class="wrap">
-          <div class="section-head"><span class="num">04</span><h2>Skills &amp; awards</h2></div>
-          <div class="cols">
-            <div class="skill-groups">
-              {skills.map((g) => (
-                <div class="skill-group">
-                  <h3>{g.group}</h3>
-                  <div class="skills">{g.items.map((s) => <span class="tag">{s}</span>)}</div>
-                </div>
-              ))}
-            </div>
-            <div>
-              <h3>Selected awards</h3>
-              <ul class="awards">{awards.map((a) => <li>{a}</li>)}</ul>
-            </div>
-          </div>
-        </div>
-      </section>
+  <dialog class="photo-view" aria-label="Photo">
+    <img alt="" data-photo />
+    <button type="button" class="pv-close" data-close aria-label="Close">✕</button>
+  </dialog>
 
-      <section id="contact" class="contact">
-        <div class="wrap">
-          <div class="section-head"><span class="num">05</span><h2>Contact</h2></div>
-          <p class="big">Get in touch. <a href={`mailto:${site.email}`}>{site.email}</a></p>
-          <div class="actions">
-            {site.links.map((l) => <a class="btn" href={l.url} target="_blank" rel="noopener">{l.label} ↗</a>)}
-          </div>
-        </div>
-      </section>
-    </main>
+  <article class="entry" id="contact">
+    <h2 class="entry-title">Say hello</h2>
+    <p class="meta">Internships, research, robots, collaborations</p>
+    <div class="entry-body">
+      <p class="big">Get in touch: <a href={`mailto:${site.email}`}>{site.email}</a></p>
+      <p class="links">
+        {site.links.map((l) => <a href={l.url} target="_blank" rel="noopener">{l.label} ↗</a>)}
+        <a href="/gallery">Gallery →</a>
+      </p>
+    </div>
+  </article>
+</Base>
 
-    <footer>
-      <div class="wrap"><span>© {year} {site.name}</span><span>Built with Astro, hosted on Vercel</span></div>
-    </footer>
-  </body>
-</html>
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>(".photo-view");
+  const big = dlg?.querySelector<HTMLImageElement>("[data-photo]");
+  document.querySelectorAll<HTMLButtonElement>(".am-photo").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (!dlg || !big) return;
+      big.src = b.dataset.full!;
+      big.alt = b.dataset.alt ?? "";
+      dlg.showModal();
+    })
+  );
+  dlg?.addEventListener("click", (e) => { if (e.target !== big) dlg.close(); });
+</script>

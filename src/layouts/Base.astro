@@ -1,0 +1,74 @@
+---
+// Shared page shell: the header, the bottom menu bar and the footer.
+import "@fontsource-variable/playfair-display/wght.css";
+import "@fontsource-variable/playfair-display/wght-italic.css";
+import "@fontsource-variable/inter/index.css";
+import "../styles/global.css";
+import { site } from "../data/site";
+
+interface Props {
+  title: string;
+  description?: string;
+  current?: "home" | "gallery";
+}
+const { title, description = site.tagline, current = "home" } = Astro.props;
+const year = new Date().getFullYear();
+const home = current === "home" ? "" : "/";
+const menu = [
+  { label: "Home", href: "/", on: current === "home" },
+  { label: "About", href: `${home}#about`, small: false },
+  { label: "Projects", href: `${home}#projects` },
+  { label: "Experience", href: `${home}#experience` },
+  { label: "Gallery", href: "/gallery", on: current === "gallery" },
+  { label: "Contact", href: `${home}#contact` },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+
+
+    <!-- Header: a wide band with a darker card hanging from the top.
+         Placeholder lettering for now; swap in your own graphic later
+         (see README: "Header graphic"). -->
+    <header class="masthead">
+      <div class="band" aria-hidden="true"></div>
+      <a class="card" href="/" rel="home">
+        <span class="card-title">Yiwen Shu</span>
+        <span class="sr-only">{site.name}, home</span>
+      </a>
+    </header>
+
+    <main id="content">
+      <slot />
+    </main>
+
+    <footer class="foot">
+      <div class="col">
+        <span>© {year} {site.name}</span>
+        <span>Built with Astro, hosted on Vercel</span>
+      </div>
+    </footer>
+
+    <nav class="menubar" aria-label="Site">
+      <ul>
+        {menu.map((m) => (
+          <li class={m.small === false ? "hide-sm" : undefined}><a href={m.href} aria-current={m.on ? "page" : undefined}>{m.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+
+  </body>
+</html>
