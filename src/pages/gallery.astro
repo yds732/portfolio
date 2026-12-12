@@ -2,7 +2,7 @@
 // Gallery: a quiet, VSCO-style photo grid. Photos keep their own shape and
 // stack into columns; tap one to see it large. Edit `gallery` in src/data/site.ts.
 import Base from "../layouts/Base.astro";
-import { site, gallery } from "../data/site";
+import { site, gallery, galleryTags } from "../data/site";
 ---
 
 <Base title={`Gallery · ${site.name}`} description={`Photos by ${site.name}.`} current="gallery">
@@ -10,12 +10,19 @@ import { site, gallery } from "../data/site";
     <header class="gal-head">
       <h1>Gallery</h1>
       <p>Things I've built, places I've been, and light I liked.</p>
-      <p class="gal-count">{gallery.length} photos &amp; clips</p>
+      <p class="gal-count"><span data-count>{gallery.length}</span> photos &amp; clips</p>
     </header>
+
+    <div class="gal-filters" role="group" aria-label="Filter the gallery">
+      <button type="button" class="gal-chip" data-filter="all" aria-pressed="true">All</button>
+      {galleryTags.map((t) => (
+        <button type="button" class="gal-chip" data-filter={t.id} aria-pressed="false">{t.label}</button>
+      ))}
+    </div>
 
     <ul class="gal-grid">
       {gallery.map((p, i) => (
-        <li style={`--r: ${p.ratio}`}>
+        <li style={`--r: ${p.ratio}`} data-tag={p.tag}>
           <button type="button" class="gal-tile" data-i={i} aria-label={`Open image ${i + 1}${p.src ? `: ${p.alt}` : " (placeholder)"}`}>
             {p.video ? (
               <video src={p.video} poster={p.src} muted loop playsinline autoplay preload="metadata" aria-label={p.alt}></video>
@@ -49,6 +56,18 @@ import { site, gallery } from "../data/site";
   .gal-head .gal-count {
     font-family: var(--mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; margin-top: 14px;
   }
+
+  .gal-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: -12px 0 36px; }
+  .gal-chip {
+    all: unset; cursor: pointer; padding: 8px 16px; border-radius: 999px;
+    font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--ink-2); border: 1px solid var(--line); background: var(--surface);
+    transition: background .2s ease, color .2s ease, border-color .2s ease;
+  }
+  .gal-chip:hover { border-color: var(--copper); color: var(--copper-deep); }
+  .gal-chip[aria-pressed="true"] { background: var(--mellow); border-color: var(--mellow); color: var(--ink); }
+  .gal-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .gal-grid li[hidden] { display: none; }
 
   /* Masonry: photos keep their own ratio and fill three columns (two on phones). */
   .gal-grid { list-style: none; margin: 0; padding: 0; columns: 3; column-gap: 14px; }
@@ -114,9 +133,26 @@ import { site, gallery } from "../data/site";
   const tiles = [...document.querySelectorAll<HTMLButtonElement>(".gal-tile")];
   let at = 0;
 
+  // Category toggles
+  const chips = [...document.querySelectorAll<HTMLButtonElement>(".gal-chip")];
+  const count = document.querySelector("[data-count]");
+  const visible = () => tiles.filter((t) => !t.parentElement!.hidden);
+  function filter(tag: string) {
+    chips.forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.filter === tag)));
+    tiles.forEach((t) => { const li = t.parentElement!; li.hidden = tag !== "all" && li.dataset.tag !== tag; });
+    if (count) count.textContent = String(visible().length);
+    if (tag === "all") history.replaceState(null, "", location.pathname);
+    else history.replaceState(null, "", `#${tag}`);
+  }
+  chips.forEach((c) => c.addEventListener("click", () => filter(c.dataset.filter!)));
+  const start = location.hash.slice(1);
+  if (chips.some((c) => c.dataset.filter === start)) filter(start);
+
   function show(i: number) {
     if (!view || !stage) return;
-    at = (i + tiles.length) % tiles.length;
+    const vis = visible();
+    const pos = (i + vis.length) % vis.length;
+    at = tiles.indexOf(vis[pos]);
     const src = tiles[at].firstElementChild!.cloneNode(true) as HTMLElement;
     if (src.tagName === "IMG") (src as HTMLImageElement).loading = "eager";
     if (src.tagName === "VIDEO") { const v = src as HTMLVideoElement; v.muted = true; v.style.height = "min(100%, 82vh)"; v.play().catch(() => {}); }
@@ -125,14 +161,15 @@ import { site, gallery } from "../data/site";
     stage.replaceChildren(src);
     if (!view.open) view.showModal();
   }
-  tiles.forEach((t, i) => t.addEventListener("click", () => show(i)));
+  const posOf = (t: HTMLButtonElement) => visible().indexOf(t);
+  tiles.forEach((t) => t.addEventListener("click", () => show(posOf(t))));
   view?.querySelector("[data-close]")?.addEventListener("click", () => view.close());
-  view?.querySelector("[data-prev]")?.addEventListener("click", () => show(at - 1));
-  view?.querySelector("[data-next]")?.addEventListener("click", () => show(at + 1));
+  view?.querySelector("[data-prev]")?.addEventListener("click", () => show(posOf(tiles[at]) - 1));
+  view?.querySelector("[data-next]")?.addEventListener("click", () => show(posOf(tiles[at]) + 1));
   view?.addEventListener("click", (e) => { if (e.target === view || e.target === stage) view.close(); });
   view?.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft") show(at - 1);
-    if (e.key === "ArrowRight") show(at + 1);
+    if (e.key === "ArrowLeft") show(posOf(tiles[at]) - 1);
+    if (e.key === "ArrowRight") show(posOf(tiles[at]) + 1);
   });
   view?.addEventListener("close", () => tiles[at]?.focus());
 </script>
