@@ -16,7 +16,7 @@ const { options } = Astro.props;
 // Geometry (SVG units). Angles in degrees, 0 = 3 o'clock, clockwise positive.
 const W = 680, H = 400;
 const cx = 340, cy = 214;
-const R_PLATE = 156, R_WHEEL = 146, R_HOLES = 104, R_HOLE = 23, R_CAP = 58;
+const R_BEZEL = 172, R_PLATE = 156, R_WHEEL = 146, R_HOLES = 104, R_HOLE = 23, R_CAP = 58;
 const STOP = 62; // finger stop position
 const STEP = 30; // degrees between holes, as on a real dial
 const holes = options.map((o, i) => {
@@ -29,51 +29,107 @@ const holes = options.map((o, i) => {
 const circle = (x: number, y: number, r: number) =>
   `M${x - r},${y}a${r},${r} 0 1,0 ${r * 2},0a${r},${r} 0 1,0 ${-r * 2},0Z`;
 const wheelPath = [circle(cx, cy, R_WHEEL), ...holes.map((h) => circle(h.x, h.y, R_HOLE))].join("");
-const stopRad = (STOP * Math.PI) / 180;
-const sx = cx + (R_WHEEL + 4) * Math.cos(stopRad), sy = cy + (R_WHEEL + 4) * Math.sin(stopRad);
+// Engraved scale on the bezel: a tick every 5°, a longer one every 30°
+const ticks = Array.from({ length: 72 }, (_, i) => {
+  const deg = i * 5 + (STOP % 5), r = (deg * Math.PI) / 180;
+  const major = (deg - STOP) % 30 === 0;
+  const r1 = R_PLATE + 4, r2 = major ? R_BEZEL - 4 : R_PLATE + 8;
+  return { major, x1: cx + r1 * Math.cos(r), y1: cy + r1 * Math.sin(r), x2: cx + r2 * Math.cos(r), y2: cy + r2 * Math.sin(r) };
+});
 ---
 
-<div class="dial" data-dial data-cx={cx} data-cy={cy} data-step={STEP}>
+<div class="dial" data-dial data-cx={cx} data-cy={cy} data-step={STEP} data-stop-angle={STOP} data-arc-r={(R_PLATE + R_BEZEL) / 2}>
   <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Rotary dial: dial a number to filter the gallery" data-svg>
     <defs>
-      <radialGradient id="dial-plate" cx="40%" cy="35%" r="75%">
-        <stop offset="0" stop-color="#f8f1e7" />
-        <stop offset="1" stop-color="#e7d8c4" />
+      <radialGradient id="dial-plate" cx="42%" cy="32%" r="80%">
+        <stop offset="0" stop-color="#fbf6ee" />
+        <stop offset="1" stop-color="#e9dac6" />
       </radialGradient>
-      <linearGradient id="dial-wheel" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#8b9fbd" />
-        <stop offset=".55" stop-color="#6f84a3" />
-        <stop offset="1" stop-color="#55698a" />
+      <linearGradient id="dial-bezel" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2e3a4a" />
+        <stop offset="1" stop-color="#151c26" />
       </linearGradient>
-      <radialGradient id="dial-cap" cx="45%" cy="40%" r="70%">
+      <linearGradient id="dial-wheel" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#93a7c4" />
+        <stop offset=".5" stop-color="#6f84a3" />
+        <stop offset="1" stop-color="#4c5f7e" />
+      </linearGradient>
+      <linearGradient id="dial-sheen" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".34" />
+        <stop offset=".45" stop-color="#fff" stop-opacity="0" />
+      </linearGradient>
+      <!-- sculpted finger well: bright lip on top, shadow underneath -->
+      <linearGradient id="dial-lip" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2f3d52" stop-opacity=".75" />
+        <stop offset=".5" stop-color="#2f3d52" stop-opacity=".1" />
+        <stop offset="1" stop-color="#dfe7f2" stop-opacity=".85" />
+      </linearGradient>
+      <radialGradient id="dial-well" cx="50%" cy="42%" r="60%">
         <stop offset="0" stop-color="#fbf5ec" />
-        <stop offset="1" stop-color="#eadcc8" />
+        <stop offset=".72" stop-color="#efe2cf" />
+        <stop offset="1" stop-color="#cdb594" />
       </radialGradient>
+      <radialGradient id="dial-well-on" cx="50%" cy="42%" r="60%">
+        <stop offset="0" stop-color="#ffd58f" />
+        <stop offset=".72" stop-color="#f0a93a" />
+        <stop offset="1" stop-color="#b9771f" />
+      </radialGradient>
+      <radialGradient id="dial-cap" cx="40%" cy="34%" r="75%">
+        <stop offset="0" stop-color="#fffaf2" />
+        <stop offset=".7" stop-color="#efe3d1" />
+        <stop offset="1" stop-color="#d9c4a6" />
+      </radialGradient>
+      <linearGradient id="dial-copper" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#e3a46c" />
+        <stop offset=".5" stop-color="#b0602a" />
+        <stop offset="1" stop-color="#7a3a12" />
+      </linearGradient>
       <filter id="dial-shadow" x="-20%" y="-20%" width="140%" height="140%">
-        <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#5a3b12" flood-opacity=".22" />
+        <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1e2733" flood-opacity=".3" />
+      </filter>
+      <filter id="dial-float" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#1e2733" flood-opacity=".35" />
+      </filter>
+      <filter id="dial-glow" x="-200%" y="-200%" width="500%" height="500%">
+        <feGaussianBlur stdDeviation="3" />
       </filter>
     </defs>
 
-    <!-- Base plate with the numbers that show through the holes -->
-    <circle cx={cx} cy={cy} r={R_PLATE} fill="url(#dial-plate)" stroke="#d2a86c" stroke-width="2" filter="url(#dial-shadow)" />
-    <circle cx={cx} cy={cy} r={R_PLATE - 8} fill="none" stroke="#e0c9a6" stroke-width="1" stroke-dasharray="2 5" />
+    <!-- Bezel: dark machined ring with an engraved scale -->
+    <circle cx={cx} cy={cy} r={R_BEZEL} fill="url(#dial-bezel)" filter="url(#dial-shadow)" />
+    <circle cx={cx} cy={cy} r={R_BEZEL - 1} fill="none" stroke="rgb(255 255 255 / .12)" stroke-width="1" />
+    {ticks.map((t) => (
+      <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} class={t.major ? "tick major" : "tick"} />
+    ))}
+    <path class="dial-arc" data-arc fill="none" />
+    <circle cx={cx} cy={cy} r={R_PLATE + 1} fill="none" stroke="#0c1118" stroke-width="2" />
+
+    <!-- Base plate with dished wells and the numbers that show through the holes -->
+    <circle cx={cx} cy={cy} r={R_PLATE} fill="url(#dial-plate)" />
     {holes.map((h) => (
       <g class="dial-num" data-num={h.n}>
-        <circle cx={h.x} cy={h.y} r={R_HOLE - 3} class="dial-num-bg" />
+        <circle cx={h.x} cy={h.y} r={R_HOLE - 1} class="dial-num-bg" />
         <text x={h.x} y={h.y} dy=".36em" text-anchor="middle">{h.n}</text>
       </g>
     ))}
 
-    <!-- The rotating finger wheel -->
+    <!-- The rotating finger wheel: frosted slate, floating above the plate -->
     <g data-wheel>
-      <path d={wheelPath} fill="url(#dial-wheel)" fill-rule="evenodd" stroke="#4d607e" stroke-width="1.2" />
+      <g filter="url(#dial-float)">
+        <path d={wheelPath} fill="url(#dial-wheel)" fill-opacity=".9" fill-rule="evenodd" />
+      </g>
+      <path d={wheelPath} fill="url(#dial-sheen)" fill-rule="evenodd" />
+      <circle cx={cx} cy={cy} r={R_WHEEL - 3} fill="none" class="knurl" />
+      <circle cx={cx} cy={cy} r={R_WHEEL} fill="none" stroke="#3d4e68" stroke-width="1.2" />
       {holes.map((h) => (
-        <circle cx={h.x} cy={h.y} r={R_HOLE} fill="none" stroke="#45577300" stroke-width="0" class="dial-rim" />
+        <circle cx={h.x} cy={h.y} r={R_HOLE + 1.2} fill="none" stroke="url(#dial-lip)" stroke-width="3.2" class="dial-rim" />
       ))}
-      <circle cx={cx} cy={cy} r={R_WHEEL - 6} fill="none" stroke="rgb(255 255 255 / .18)" stroke-width="1" />
-      <!-- Center card -->
-      <circle cx={cx} cy={cy} r={R_CAP} fill="url(#dial-cap)" stroke="#c9a46e" stroke-width="1.5" />
-      <circle cx={cx} cy={cy} r={R_CAP - 7} fill="none" stroke="#d8c3a2" stroke-width=".8" />
+      <!-- Lathe-turned centre cap -->
+      <circle cx={cx} cy={cy} r={R_CAP + 4} fill="#3d4e68" opacity=".35" />
+      <circle cx={cx} cy={cy} r={R_CAP} fill="url(#dial-cap)" stroke="#c9a46e" stroke-width="1.2" />
+      {[10, 16, 22, 28, 34, 40, 46, 52].map((r) => (
+        <circle cx={cx} cy={cy} r={r} fill="none" class="lathe" />
+      ))}
       {/* hit areas for each hole (rotate with the wheel) */}
       {holes.map((h) => (
         <circle
@@ -94,15 +150,18 @@ const sx = cx + (R_WHEEL + 4) * Math.cos(stopRad), sy = cy + (R_WHEEL + 4) * Mat
 
     <!-- Center label doesn't rotate (like the paper card on a real phone) -->
     <g class="dial-cap-text" aria-hidden="true">
+      <circle cx={cx} cy={cy - 30} r="2.6" class="led-glow" data-led-glow filter="url(#dial-glow)" />
+      <circle cx={cx} cy={cy - 30} r="2.2" class="led" data-led />
       <text x={cx} y={cy - 12} text-anchor="middle" class="cap-small">FILTER</text>
       <text x={cx} y={cy + 9} text-anchor="middle" class="cap-big" data-cap>ALL</text>
       <text x={cx} y={cy + 27} text-anchor="middle" class="cap-small" data-cap-count></text>
     </g>
 
-    <!-- Finger stop -->
-    <g class="dial-stop" aria-hidden="true">
-      <path d={`M${cx + (R_HOLES - 8) * Math.cos(stopRad)},${cy + (R_HOLES - 8) * Math.sin(stopRad)} L${sx},${sy}`} stroke="#8a4519" stroke-width="7" stroke-linecap="round" />
-      <path d={`M${cx + (R_HOLES - 8) * Math.cos(stopRad)},${cy + (R_HOLES - 8) * Math.sin(stopRad)} L${sx},${sy}`} stroke="#c98a55" stroke-width="2.5" stroke-linecap="round" />
+    <!-- Finger stop: sculpted copper hook resting on the bezel -->
+    <g class="dial-stop" data-stop aria-hidden="true" transform={`rotate(${STOP} ${cx} ${cy})`}>
+      <path d={`M${cx + R_HOLES + 14},${cy - 6} L${cx + R_BEZEL - 6},${cy - 9} a9,9 0 0 1 0,18 L${cx + R_HOLES + 14},${cy + 6} a6,6 0 0 1 0,-12Z`} fill="url(#dial-copper)" stroke="#6a300d" stroke-width=".8" filter="url(#dial-float)" />
+      <path d={`M${cx + R_HOLES + 16},${cy - 3} L${cx + R_BEZEL - 8},${cy - 4.5}`} stroke="rgb(255 230 200 / .7)" stroke-width="1.4" stroke-linecap="round" />
+      <circle cx={cx + R_BEZEL - 6} cy={cy} r="2.4" fill="#fbe2c2" opacity=".9" />
     </g>
 
     <!-- Technical callout (positioned by script) -->
@@ -127,9 +186,24 @@ const sx = cx + (R_WHEEL + 4) * Math.cos(stopRad), sy = cy + (R_WHEEL + 4) * Mat
 <style>
   .dial { width: min(560px, 100%); margin: -36px auto 28px; user-select: none; -webkit-user-select: none; }
   .dial svg { width: 100%; height: auto; display: block; overflow: visible; touch-action: none; }
-  .dial-num-bg { fill: #f3e7d6; stroke: #e2cfb2; stroke-width: 1; transition: fill .25s ease; }
-  .dial-num text { font-family: var(--serif); font-size: 21px; font-weight: 600; fill: var(--ink); }
-  .dial-num.is-on .dial-num-bg { fill: var(--mellow); stroke: #c99a5c; }
+  .dial-num-bg { fill: url(#dial-well); }
+  .dial-num text { font-family: var(--serif); font-size: 21px; font-weight: 600; fill: var(--ink); transition: fill .25s ease; }
+  .dial-num.is-on .dial-num-bg { fill: url(#dial-well-on); }
+  .dial-num.is-on text { fill: #3a1d08; }
+  .tick { stroke: rgb(236 224 209 / .32); stroke-width: 1; }
+  .tick.major { stroke: #eab464; stroke-width: 1.6; }
+  .dial-arc { stroke: var(--caramel); stroke-width: 5; stroke-linecap: round; opacity: .95; }
+  .knurl { stroke: rgb(255 255 255 / .22); stroke-width: 3; stroke-dasharray: 1.2 3.4; }
+  .lathe { stroke: rgb(120 90 50 / .09); stroke-width: .8; }
+  .led { fill: #c9b9a3; transition: fill .3s ease; }
+  .led-glow { fill: var(--caramel); opacity: 0; transition: opacity .3s ease; }
+  .dial.is-filtered .led { fill: #f5a623; }
+  .dial.is-filtered .led-glow { opacity: .9; }
+  .dial.is-dragging .led, .dial.is-turning .led { fill: #ffcf7a; }
+  .dial.is-dragging .led-glow, .dial.is-turning .led-glow { opacity: 1; animation: led 0.5s ease-in-out infinite alternate; }
+  @keyframes led { to { opacity: .35; } }
+  .dial-stop { transition: transform .12s ease; }
+  .dial.is-reached [data-stop] path:first-child { filter: url(#dial-float) brightness(1.25); }
   .dial-hole { fill: transparent; cursor: grab; outline: none; }
   .dial.is-dragging .dial-hole { cursor: grabbing; }
   .dial-hole:focus-visible { stroke: var(--copper-deep); stroke-width: 2.5; stroke-dasharray: 4 3; }
@@ -249,7 +323,23 @@ const sx = cx + (R_WHEEL + 4) * Math.cos(stopRad), sy = cy + (R_WHEEL + 4) * Mat
     let raf = 0, lastT = 0;
     const GOVERNOR = 330;  // deg/s, about ten clicks a second like a real dial
 
-    const setRot = (r: number) => wheel.setAttribute("transform", `rotate(${r.toFixed(2)} ${cx} ${cy})`);
+    const arc = root.querySelector<SVGPathElement>("[data-arc]")!;
+    const STOP_A = +root.dataset.stopAngle!, ARC_R = +root.dataset.arcR!;
+    const polar = (deg: number) => {
+      const r = (deg * Math.PI) / 180;
+      return `${(cx + ARC_R * Math.cos(r)).toFixed(2)},${(cy + ARC_R * Math.sin(r)).toFixed(2)}`;
+    };
+    const setRot = (r: number) => {
+      wheel.setAttribute("transform", `rotate(${r.toFixed(2)} ${cx} ${cy})`);
+      // caramel wind gauge on the bezel, sweeping towards the finger stop
+      if (r < 0.6 || !active) { arc.removeAttribute("d"); }
+      else {
+        const start = STOP_A - travel, end = start + r;
+        arc.setAttribute("d", `M${polar(start)} A${ARC_R},${ARC_R} 0 ${r > 180 ? 1 : 0} 1 ${polar(end)}`);
+      }
+      root.classList.toggle("is-turning", mode === "return" || mode === "auto");
+      root.classList.toggle("is-reached", reached && mode !== "idle" && mode !== "settle");
+    };
 
     function loop(t: number) {
       const dt = Math.min(0.05, (t - (lastT || t)) / 1000);
@@ -374,7 +464,7 @@ const sx = cx + (R_WHEEL + 4) * Math.cos(stopRad), sy = cy + (R_WHEEL + 4) * Mat
       const a = (+h.dataset.angle! * Math.PI) / 180;
       const cos = Math.cos(a), sin = Math.sin(a);
       const p0 = { x: cx + (104 + 26) * cos, y: cy + (104 + 26) * sin };
-      const elbow = { x: cx + 186 * cos, y: cy + 186 * sin - (sin < -0.95 ? 0 : 0) };
+      const elbow = { x: cx + 196 * cos, y: cy + 196 * sin - (sin < -0.95 ? 0 : 0) };
       const dir = cos < -0.15 ? -1 : 1;
       const len = 136;
       const end = { x: elbow.x + dir * len, y: elbow.y };
@@ -407,6 +497,7 @@ const sx = cx + (R_WHEEL + 4) * Math.cos(stopRad), sy = cy + (R_WHEEL + 4) * Mat
       capCount.textContent = `${counts.get(h.dataset.id!)} ITEMS`;
       // shrink long labels to fit the centre card
       cap.style.fontSize = h.dataset.label!.length > 10 ? "12.5px" : "";
+      root.classList.toggle("is-filtered", h !== holes[0]);
       return h;
     }
     function choose(id: string, announce: boolean) {
