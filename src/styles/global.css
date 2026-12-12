@@ -19,7 +19,7 @@
   --slate-light: #b7c4d6;
   --nevada: #4a5868;
   --mellow: #e6c08a;      /* softened Rich Caramel: header band and bottom bar */
-  --ink: #1e2733;         /* deepest Nevada: header card, quote band, menu */
+  --ink: #1e2733;         /* deepest Nevada: body text */
   --ink-2: #2f3c4c;
   --on-dark: #f6efe6;
 
@@ -76,7 +76,7 @@ a { color: inherit; }
   position: absolute; top: 0; left: 50%; translate: -50% 0;
   width: min(960px, 100% - 32px); height: calc(100% - 30px);
   display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 14px;
-  padding: 0 clamp(20px, 3.4vw, 36px) clamp(20px, 2.8vw, 32px);
+  padding: 0 clamp(20px, 3.4vw, 36px) clamp(10px, 1.4vw, 16px);
   text-decoration: none; color: var(--on-dark);
   background: linear-gradient(160deg, #7d93b3, var(--slate) 45%, #586d8c);
   border-radius: 0 0 18px 18px;
@@ -84,7 +84,7 @@ a { color: inherit; }
 }
 .card-title {
   font-family: var(--serif); font-weight: 600;
-  font-size: clamp(36px, 6.2vw, 68px); line-height: 1; letter-spacing: -0.015em;
+  font-size: clamp(40px, 7vw, 76px); line-height: .9; letter-spacing: -0.015em;
 }
 .card-title i { font-style: normal; color: var(--mellow); letter-spacing: .02em; }
 .card-rule { display: none; }
@@ -127,6 +127,10 @@ a { color: inherit; }
 .item .dates { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; }
 .item .org { color: var(--copper); font-size: 15px; font-weight: 500; }
 .item p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.item .bullets { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 15px; }
+.item .bullets li { margin: 2px 0; }
+.item .bullets li::marker { color: var(--copper); }
+.item .item-link a { color: var(--copper-deep); text-decoration-color: var(--mellow); text-underline-offset: 3px; }
 .skill-group .label { margin-top: 18px; }
 .skill-group:first-child .label { margin-top: 0; }
 .awards { list-style: none; margin: 0; padding: 0; }

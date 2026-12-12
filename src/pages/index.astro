@@ -1,8 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import Projects from "../components/Projects.astro";
-import QuoteBand from "../components/QuoteBand.astro";
-import { site, about, experience, leadership, education, skills, awards, quotes } from "../data/site";
+import { site, about, experience, leadership, education, skills, awards } from "../data/site";
 
 const title = `${site.name} · Engineering portfolio`;
 ---
@@ -21,8 +20,6 @@ const title = `${site.name} · Engineering portfolio`;
     </div>
   </article>
 
-  {quotes[0] && <QuoteBand quote={quotes[0]} />}
-
   <section class="entry wide" id="projects" aria-labelledby="projects-h">
     <div class="col">
       <h2 class="entry-title" id="projects-h">Projects</h2>
@@ -30,8 +27,6 @@ const title = `${site.name} · Engineering portfolio`;
     </div>
     <Projects />
   </section>
-
-  {quotes[1] && <QuoteBand quote={quotes[1]} />}
 
   <article class="entry" id="experience">
     <h2 class="entry-title">Experience</h2>
@@ -57,7 +52,9 @@ const title = `${site.name} · Engineering portfolio`;
         <div class="item">
           <div class="row"><strong>{e.role}</strong><span class="dates">{e.dates}</span></div>
           <div class="org">{e.org}</div>
-          <p>{e.detail}</p>
+          {e.detail && <p>{e.detail}</p>}
+          {e.bullets && <ul class="bullets">{e.bullets.map((b) => <li>{b}</li>)}</ul>}
+          {e.link && <p class="item-link"><a href={e.link.url} target="_blank" rel="noopener">{e.link.label} ↗</a></p>}
         </div>
       ))}
     </div>

@@ -6,8 +6,6 @@ export const site = {
   tagline: "MEng Engineering student at the University of Cambridge",
   intro:
     "I build robots, simulations and physical prototypes, from multi-robot fleets in NVIDIA Isaac Sim to acoustic resonators and Arduino gadgets. I have a strong interest in physical AI and want to work on robots that learn to act in the real world.",
-  // small line beside the name in the header
-  headerTag: "engineering student · robot builder",
   location: "Cambridge, UK",
   email: "ys732@cam.ac.uk",
   links: [
@@ -95,7 +93,9 @@ export type Entry = {
   role: string;
   org: string;
   dates: string;
-  detail: string;
+  detail?: string;
+  bullets?: string[];
+  link?: { label: string; url: string };
 };
 
 export const experience: Entry[] = [
@@ -149,6 +149,22 @@ export const leadership: Entry[] = [
     org: "Queens' Entrepreneurship Society",
     dates: "2026 – now",
     detail: "Led a full rebrand that tripled social media followers; run the weekly newsletter and events.",
+  },
+  {
+    role: "Webmaster",
+    org: "CUWES",
+    dates: "Mar 2026 – now",
+    bullets: [
+      "Redesigned the website's look and UI, which had been out of date for two years.",
+      "Keep the site updated and maintained.",
+      "Rebuilt the graphics in code (CSS) instead of widgets so the site loads faster.",
+    ],
+    link: { label: "CUWES website", url: "https://cuwes.soc.srcf.net" },
+  },
+  {
+    role: "Event Officer",
+    org: "Cambridge University Engineering Society (CUES)",
+    dates: "Jun 2026 – now",
   },
 ];
 
@@ -208,16 +224,6 @@ export const awards: { title: string; note?: string; media?: Media[] }[] = [
   },
 ];
 
-// Quote spaces. The first one sits under the intro; add a second and it
-// appears after the projects. Swap the filler for your own any time.
-export type Quote = { text: string; by: string; link?: string };
-
-export const quotes: Quote[] = [
-  {
-    text: "What I cannot create, I do not understand.",
-    by: "Richard Feynman",
-  },
-];
 
 // Gallery page (/gallery). Put photos in public/gallery/ and add a line here.
 // ratio is width / height. For a video, `src` is its still and `video` the MP4;
